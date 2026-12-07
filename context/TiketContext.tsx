@@ -1,14 +1,16 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { Status, Tiket } from "../constants/data";
-import { muatTiket } from "../services/tiketService";
+import { useAuth } from "./AuthContext";
+import { ambilTiketSaya, buatTiketBaru, hapusTiket, ubahStatusTiket } from "../services/tiketSupabase";
 
 interface TiketContextValue {
   tiket: Tiket[];
   loading: boolean;
   error: string;
   muatUlang: () => void;
-  tambahTiket: (tiket: Tiket) => void;
-  ubahStatus: (id: string, status: Status) => void;
+  tambahTiket: (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => Promise<void>;
+  ubahStatus: (id: string, status: Status, adminResponse: string) => Promise<void>;
+  hapus: (id: string) => Promise<void>;
   pesan: string;
   setPesan: (pesan: string) => void;
 }
@@ -21,12 +23,17 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pesan, setPesan] = useState("");
+  const { session, role } = useAuth();
 
-  // Memuat data tiket dari API menggunakan service muatTiket.
   const muatUlang = () => {
+    if (!session) {
+      setTiket([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError("");
-    muatTiket()
+    ambilTiketSaya()
       .then((data) => setTiket(data))
       .catch((err: Error) => setError(err.message))
       .finally(() => setLoading(false));
@@ -35,16 +42,37 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   // Panggil muatUlang saat aplikasi pertama kali dibuka.
   useEffect(() => {
     muatUlang();
-  }, []);
+  }, [session?.user.id, role]);
 
-  const tambahTiket = (tiketBaru: Tiket) => {
-    setTiket((tiketSaatIni) => [tiketBaru, ...tiketSaatIni]);
+  const tambahTiket = async (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => {
+    const baru = await buatTiketBaru(input);
+    setTiket((saatIni) => [baru, ...saatIni]);
   };
 
-  const ubahStatus = (id: string, status: Status) => {
-    setTiket((tiketSaatIni) =>
-      tiketSaatIni.map((item) => (item.id === id ? { ...item, status } : item)),
-    );
+  const ubahStatus = async (id: string, status: Status, adminResponse: string) => {
+    const sebelumnya = tiket;
+    setTiket((saatIni) => saatIni.map((item) => (item.id === id ? { ...item, status } : item)));
+    try {
+      const diperbarui = await ubahStatusTiket(id, status, adminResponse);
+      setTiket((saatIni) => saatIni.map((item) => (item.id === id ? diperbarui : item)));
+    } catch (err) {
+      setTiket(sebelumnya);
+      throw err;
+    }
+  };
+
+  const hapus = async (id: string) => {
+    if (role !== "super_admin") {
+      throw new Error("Hanya super admin yang dapat menghapus tiket.");
+    }
+    const sebelumnya = tiket;
+    setTiket((saatIni) => saatIni.filter((item) => item.id !== id));
+    try {
+      await hapusTiket(id);
+    } catch (err) {
+      setTiket(sebelumnya);
+      throw err;
+    }
   };
 
   return (
@@ -56,6 +84,7 @@ export function TiketProvider({ children }: { children: ReactNode }) {
         muatUlang,
         tambahTiket,
         ubahStatus,
+        hapus,
         pesan,
         setPesan,
       }}

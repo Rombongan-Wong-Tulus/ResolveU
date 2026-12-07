@@ -42,6 +42,16 @@ Design: Linear dark theme (lihat DESIGN.md)
 - Button: 8px (rounded.md)
 - Badge: 9999px (rounded.pill)
 
+## Matriks akses role
+
+- **Super Admin**: full access terhadap seluruh tiket dan data pengguna. Dapat melihat dan mengubah tiket semua user, menghapus tiket, serta mengelola role pengguna melalui mekanisme admin yang aman.
+- **Admin**: melihat dan menangani seluruh tiket, termasuk memperbarui status. Tidak boleh menghapus tiket atau mengubah role pengguna.
+- **User**: membuat tiket dan hanya melihat tiket miliknya sendiri. Tidak boleh membaca tiket user lain, mengubah tiket, atau menghapus tiket.
+- Semua aturan akses wajib diproteksi oleh Supabase RLS. Kontrol UI hanya lapisan tambahan.
+- Akun baru selalu memiliki role `user`; role `admin` dan `super_admin` ditetapkan manual melalui Supabase SQL Editor.
+- Database baru memakai snapshot `supabase/schema.sql`; database yang sudah berjalan memakai migration berurutan di `supabase/migrations/`.
+- Seed demo bersifat opsional melalui `supabase/seed_demo.sql`; jangan memasukkan seed besar ke snapshot utama.
+
 ## Aturan kode
 - Bahasa: TypeScript (.tsx)
 - Hanya komponen dasar RN: View, Text, TextInput, Button, Pressable, FlatList
@@ -79,3 +89,29 @@ Modul 2 mengizinkan expo-router (Stack, Link, router), React Hooks (useState, us
 
 ## Modul 3
 Modul 3 mengizinkan fetch ke API eksternal, Promise (new Promise, resolve, reject), async/await, .then()/.catch()/.finally(), dan ActivityIndicator dari react-native. Data tiket berasal dari API https://resolveu-api.ricoagista.workers.dev (GET /tiket). Library tambahan (axios, AsyncStorage, dsb) tetap dilarang.
+
+## Modul 4
+Modul 4 mengizinkan `@supabase/supabase-js` dan `expo-secure-store` untuk Supabase Auth, Postgres (tabel tiket), dan Row Level Security (RLS). Token wajib memakai adapter SecureStore, bukan `AsyncStorage` atau penyimpanan token manual.
+
+React Context diizinkan untuk `AuthContext`, termasuk state sesi global. `useSegments`, `Redirect`, dan `RefreshControl` dari Expo Router/React Native juga diizinkan.
+
+Auth dan tiket cloud wajib mengikuti `services/supabase.ts`, `services/tiketSupabase.ts`, schema Supabase, serta kebijakan RLS yang ada. Jangan membuat backend atau sistem auth sendiri. Tetap patuhi seluruh aturan styling dan token dari `DESIGN.md`.
+
+### Struktur file Modul 4
+- `app/_layout.tsx`
+- `app/(auth)/_layout.tsx`
+- `app/(auth)/login.tsx`
+- `app/(app)/index.tsx`
+- `app/(app)/buat.tsx`
+- `app/(app)/tiket/[id].tsx`
+- `app/(app)/pengaturan.tsx`
+- `app/[...unmatched].tsx`
+- `context/AuthContext.tsx`
+- `context/TiketContext.tsx`
+- `asset/SecureVaultDemo.tsx`
+- `services/supabase.ts`
+- `services/tiketSupabase.ts`
+- `services/secureStorage.ts`
+- `types/database.ts`
+- `supabase/schema.sql`
+- `.env.example`

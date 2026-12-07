@@ -174,6 +174,104 @@ npx tsc --noEmit
 npx expo export --platform web --output-dir /tmp/resolveu-check
 ```
 
+## Modul 4: Database dan Autentikasi
+
+Modul 4 menambahkan autentikasi Supabase, penyimpanan sesi dengan `expo-secure-store`, route protection, serta CRUD tiket berbasis Postgres dan RLS.
+
+### Alur autentikasi
+
+- `context/AuthContext.tsx` menyediakan `user`, `session`, `isLoading`, dan `signOut()` secara global.
+- Saat aplikasi dibuka, `supabase.auth.getSession()` memulihkan sesi yang tersimpan.
+- `supabase.auth.onAuthStateChange()` memperbarui state untuk login, logout, dan refresh token.
+- Route group `app/(auth)` berisi halaman login/register.
+- Route group `app/(app)` berisi daftar tiket, form tiket, dan detail tiket.
+- Route guard menampilkan loading saat sesi diperiksa, mengarahkan pengguna yang belum login ke login, dan mengarahkan pengguna yang sudah login ke aplikasi.
+- Tombol `Keluar` memakai `supabase.auth.signOut()`. Token tidak dihapus secara manual.
+
+### Penyimpanan token
+
+`services/secureStorage.ts` memakai `expo-secure-store` untuk menyimpan sesi Supabase pada perangkat. Adapter tersebut digunakan oleh singleton client di `services/supabase.ts`. `AsyncStorage` tidak digunakan untuk token atau sesi.
+
+Aplikasi juga menyediakan fungsi demo `saveAuthToken`, `getAuthToken`, dan `deleteAuthToken` untuk memperlihatkan proses simpan, muat, dan hapus token secara eksplisit. Kredensial Supabase tetap dibaca dari `.env` melalui `EXPO_PUBLIC_SUPABASE_URL` dan `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
+
+### Tiket cloud dan RLS
+
+`context/TiketContext.tsx` mengambil data melalui `ambilTiketSaya()` dari `services/tiketSupabase.ts`, bukan lagi dari API Cloudflare. Data tiket dikosongkan ketika pengguna logout dan dimuat ulang ketika pengguna berubah.
+
+- Create memakai `buatTiketBaru()` tanpa mengirim `user_id` dari klien.
+- Database mengisi `user_id` dengan `auth.uid()`.
+- Update status memakai `ubahStatusTiket()`.
+- Delete memakai `hapusTiket()`.
+- Update dan delete memakai optimistic UI dengan rollback jika Supabase mengembalikan error.
+- Daftar tiket mendukung pull-to-refresh melalui `RefreshControl`.
+
+RLS pada `supabase/schema.sql` membatasi SELECT, INSERT, UPDATE, dan DELETE berdasarkan `auth.uid()`. Karena itu, setiap akun hanya dapat melihat dan mengubah tiket miliknya sendiri. Akun baru dimulai dengan daftar tiket kosong.
+
+### Struktur dan penggunaan SQL Supabase
+
+```text
+supabase/
+├── schema.sql
+├── seed_demo.sql
+└── migrations/
+    ├── 001_initial_schema.sql
+    ├── 002_roles.sql
+    ├── 003_set_super_admin.sql
+    └── 004_ticket_handling.sql
+```
+
+- `schema.sql`: snapshot lengkap untuk database baru. Jalankan pada database kosong. File ini aman dijalankan ulang dan tidak membuat data demo.
+- `seed_demo.sql`: data demo opsional. Jalankan hanya jika membutuhkan tiket contoh.
+- `migrations/001_initial_schema.sql`: migration awal untuk database lama.
+- `migrations/002_roles.sql`: menambahkan profil, role, trigger, dan policy akses.
+- `migrations/003_set_super_admin.sql`: menetapkan akun tertentu sebagai super-admin. Ganti email di dalam file sebelum menjalankannya.
+- `migrations/004_ticket_handling.sql`: menambahkan respons admin dan metadata penanganan tiket.
+
+Jangan menjalankan `schema.sql` dan seluruh migration pada database yang sama. Pilih satu alur: snapshot untuk database baru, atau migration untuk database lama.
+
+### Setup Supabase
+
+1. Salin `.env.example` menjadi `.env`.
+2. Isi URL project dan anon key Supabase. Jangan memakai `service_role` key di aplikasi.
+3. Buat akun pengujian `rico@rico.rico` melalui Supabase Auth Dashboard dengan password yang ditentukan untuk demo.
+4. Untuk database baru, jalankan `supabase/schema.sql` satu kali melalui SQL Editor Supabase. File ini adalah snapshot lengkap terbaru dan tidak membuat data demo besar secara otomatis. Jika membutuhkan data demo, jalankan `supabase/seed_demo.sql` secara terpisah.
+5. Untuk database yang sudah berjalan, jalankan file di `supabase/migrations/` sesuai urutan dan hanya sekali per migration.
+6. Pastikan Confirm email dimatikan untuk pengujian lokal agar akun demo dapat langsung digunakan.
+6. Uji dengan dua akun untuk memastikan RLS mengisolasi data tiket.
+
+Schema menyediakan seed 100.000 tiket untuk akun Rico menggunakan `generate_series()`. Seed tersebut hanya dapat dijalankan setelah akun Rico sudah ada di Auth karena query mencari UUID dari `auth.users`. Pengguna lain tidak dapat melihat seed tersebut dan akan mulai tanpa tiket.
+
+### Struktur Modul 4
+
+```text
+app/
+├── (auth)/
+│   ├── _layout.tsx
+│   └── login.tsx
+├── (app)/
+│   ├── _layout.tsx
+│   ├── index.tsx
+│   ├── buat.tsx
+│   └── tiket/[id].tsx
+├── _layout.tsx
+└── [...unmatched].tsx
+context/
+├── AuthContext.tsx
+├── ThemeContext.tsx
+└── TiketContext.tsx
+services/
+├── secureStorage.ts
+├── supabase.ts
+└── tiketSupabase.ts
+supabase/
+├── schema.sql
+└── migrations/
+    ├── 001_initial_schema.sql
+    ├── 002_roles.sql
+    ├── 003_set_super_admin.sql
+    └── 004_ticket_handling.sql
+```
+
 ## Supabase dan penyimpanan sesi
 
 Salin `.env.example` menjadi `.env`, lalu isi URL project Supabase dan anon key
@@ -194,6 +292,28 @@ bisa memakai Supabase, adapter menggunakan `localStorage`. Browser `localStorage
 tidak memberikan perlindungan enkripsi setingkat Keychain/Keystore dan dapat
 diakses JavaScript halaman, sehingga sesi web lebih terekspos jika terjadi
 XSS. Jangan menganggap fallback web setara amannya dengan penyimpanan native.
+
+### Model akses berdasarkan role
+
+ResolveU memiliki tiga role:
+
+- **Super Admin**: akses penuh terhadap seluruh tiket. Dapat melihat dan mengubah tiket semua user, menghapus tiket, serta menjadi satu-satunya role yang disiapkan untuk pengelolaan data pengguna.
+- **Admin**: menangani tiket semua user dan dapat memperbarui status tiket. Admin tidak dapat menghapus tiket atau mengelola role pengguna.
+- **User**: membuat tiket dan hanya melihat tiket miliknya sendiri. User tidak dapat melihat tiket user lain, mengubah tiket, atau menghapus tiket.
+
+Akun baru selalu dibuat sebagai `user`. Untuk menetapkan role setelah akun dibuat, jalankan di Supabase SQL Editor:
+
+```sql
+update public.profiles
+set role = 'super_admin'
+where id = (
+  select id from auth.users where email = 'email-kamu@example.com'
+);
+```
+
+Ganti `super_admin` dengan `admin` jika diperlukan. Setelah perubahan role, logout lalu login kembali agar sesi memuat role terbaru.
+
+Aturan akses wajib ditegakkan oleh RLS di database, bukan hanya dengan menyembunyikan tombol pada aplikasi. Untuk database baru, jalankan `supabase/schema.sql`. Untuk database yang sudah berjalan, jalankan migration di `supabase/migrations/` sesuai urutan.
 
 ### Kebijakan RLS tiket
 
