@@ -281,6 +281,19 @@ export function buatStyles(colors: Palet) {
       fontSize: 14,
       fontWeight: "600",
     },
+    authLoadingContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: colors.canvas,
+    },
+    authErrorContainer: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 24,
+      backgroundColor: colors.canvas,
+    },
     centeredContainer: {
       flex: 1,
       alignItems: "center",
