@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
 import { supabase } from "../../services/supabase";
 import { useTema } from "../../context/ThemeContext";
 
 export default function Login() {
-  const { styles, colors } = useTema();
+  const { styles, colors, darkMode } = useTema();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [nama, setNama] = useState("");
@@ -38,7 +38,10 @@ export default function Login() {
     <View style={styles.centeredContainer}>
       <View style={styles.authContent}>
         <View style={styles.authBrand}>
-          <Text style={styles.authTitle}>ResolveU</Text>
+          <View style={styles.logoLockup}>
+            <Image source={require("../../image/ResolveU-Logo.png")} style={styles.authMark} resizeMode="contain" />
+            <Image source={darkMode ? require("../../image/ResolveU-Text-Dark.png") : require("../../image/ResolveU-Text-Light.png")} style={styles.authWordmark} resizeMode="contain" />
+          </View>
           <Text style={styles.authSubtitle}>
             {isRegistering
               ? "Buat akun untuk mengirim laporan IT kampus"

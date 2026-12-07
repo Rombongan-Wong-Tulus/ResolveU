@@ -9,7 +9,7 @@ interface TiketContextValue {
   error: string;
   muatUlang: () => void;
   tambahTiket: (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => Promise<void>;
-  ubahStatus: (id: string, status: Status) => Promise<void>;
+  ubahStatus: (id: string, status: Status, adminResponse: string) => Promise<void>;
   hapus: (id: string) => Promise<void>;
   pesan: string;
   setPesan: (pesan: string) => void;
@@ -23,7 +23,7 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pesan, setPesan] = useState("");
-  const { session } = useAuth();
+  const { session, role } = useAuth();
 
   const muatUlang = () => {
     if (!session) {
@@ -42,18 +42,19 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   // Panggil muatUlang saat aplikasi pertama kali dibuka.
   useEffect(() => {
     muatUlang();
-  }, [session?.user.id]);
+  }, [session?.user.id, role]);
 
   const tambahTiket = async (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => {
     const baru = await buatTiketBaru(input);
     setTiket((saatIni) => [baru, ...saatIni]);
   };
 
-  const ubahStatus = async (id: string, status: Status) => {
+  const ubahStatus = async (id: string, status: Status, adminResponse: string) => {
     const sebelumnya = tiket;
     setTiket((saatIni) => saatIni.map((item) => (item.id === id ? { ...item, status } : item)));
     try {
-      await ubahStatusTiket(id, status);
+      const diperbarui = await ubahStatusTiket(id, status, adminResponse);
+      setTiket((saatIni) => saatIni.map((item) => (item.id === id ? diperbarui : item)));
     } catch (err) {
       setTiket(sebelumnya);
       throw err;
@@ -61,6 +62,9 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   };
 
   const hapus = async (id: string) => {
+    if (role !== "super_admin") {
+      throw new Error("Hanya super admin yang dapat menghapus tiket.");
+    }
     const sebelumnya = tiket;
     setTiket((saatIni) => saatIni.filter((item) => item.id !== id));
     try {
