@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { FlatList, Pressable, Text, TextInput, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
@@ -103,15 +104,19 @@ function FormTiketView({
           onPress={() => setKategoriTerbuka((v) => !v)}
           style={styles.categorySelector}
         >
-          <Text
-            style={
-              form.kategori
-                ? styles.categorySelectedText
-                : styles.categoryPlaceholderText
-            }
-          >
-            {form.kategori || "Pilih kategori"}
-          </Text>
+          <View style={styles.dropdownLabelRow}>
+            <MaterialCommunityIcons name="tag-outline" size={18} color={colors.inkSubtle} />
+            <Text
+              style={
+                form.kategori
+                  ? styles.categorySelectedText
+                  : styles.categoryPlaceholderText
+              }
+            >
+              {form.kategori || "Pilih kategori"}
+            </Text>
+            <MaterialCommunityIcons name={kategoriTerbuka ? "chevron-up" : "chevron-down"} size={20} color={colors.inkSubtle} />
+          </View>
         </Pressable>
         {kategoriTerbuka && (
           <View style={styles.categoryOptions}>

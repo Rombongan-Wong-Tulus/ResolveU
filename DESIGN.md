@@ -367,6 +367,16 @@ Linear's custom typeface isn't publicly distributed; the documented fallback `SF
 
 The dark canvas IS the whitespace. Sections separate by lift onto surface-1 panels, not by gaps in white. Within a panel, generous `{spacing.lg}` 24px gaps between content blocks; `{spacing.section}` 96px between sections.
 
+## Iconography and mobile controls
+
+- Referensi ikon: https://icones.js.org/.
+- UI tidak menggunakan emoji sebagai ikon. Ikon harus relevan dengan aksi atau kategori yang diwakilinya.
+- Implementasi menggunakan ikon yang sudah tersedia di `@expo/vector-icons`; jangan menambah library ikon hanya untuk dekorasi.
+- Dropdown mobile berbentuk panel kotak dengan radius 8px, border hairline, dan surface ladder tanpa shadow atau gradient.
+- Target sentuh tombol dan opsi dropdown minimal 44px.
+- Jarak antar kontrol form menggunakan 12px sampai 16px; panel dropdown diberi jarak 8px dari trigger.
+- Chevron hanya digunakan pada kontrol yang benar-benar dapat dibuka atau ditutup.
+
 ## Elevation & Depth
 
 | Level | Treatment | Use |
