@@ -1,5 +1,5 @@
 -- Jalankan setelah schema.sql di Supabase SQL Editor.
--- Role baru selalu dibuat sebagai user. Admin/super_admin ditetapkan manual.
+-- Akun baru selalu menjadi user. Admin dan super_admin ditetapkan manual.
 
 create table if not exists public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -43,7 +43,7 @@ as $$
 $$;
 
 grant usage on schema public to authenticated;
-grant select on public.profiles to authenticated;
+grant select, update, delete on public.profiles to authenticated;
 grant execute on function public.user_role() to authenticated;
 
 alter table public.profiles enable row level security;
@@ -51,6 +51,17 @@ drop policy if exists "Profil sendiri dapat dilihat" on public.profiles;
 create policy "Profil sendiri dapat dilihat"
   on public.profiles for select to authenticated
   using (id = auth.uid() or public.user_role() in ('admin', 'super_admin'));
+
+drop policy if exists "Super admin mengubah profil" on public.profiles;
+create policy "Super admin mengubah profil"
+  on public.profiles for update to authenticated
+  using (public.user_role() = 'super_admin')
+  with check (public.user_role() = 'super_admin');
+
+drop policy if exists "Super admin menghapus profil" on public.profiles;
+create policy "Super admin menghapus profil"
+  on public.profiles for delete to authenticated
+  using (public.user_role() = 'super_admin');
 
 -- Ganti policy tiket lama agar admin dan super admin dapat menangani semua tiket.
 drop policy if exists "Pengguna dapat melihat tiket miliknya" on public.tiket;
@@ -68,8 +79,8 @@ create policy "Pengguna membuat tiket sendiri"
 
 create policy "Admin dan super admin mengubah tiket"
   on public.tiket for update to authenticated
-  using (user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'))
-  with check (user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'));
+  using (public.user_role() in ('admin', 'super_admin'))
+  with check (public.user_role() in ('admin', 'super_admin'));
 
 create policy "Super admin menghapus tiket"
   on public.tiket for delete to authenticated
