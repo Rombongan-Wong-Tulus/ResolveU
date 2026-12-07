@@ -52,6 +52,14 @@ export function buatStyles(colors: Palet) {
     header: {
       marginBottom: 24,
     },
+    dashboardHeader: {
+      marginBottom: 0,
+    },
+    brandRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
     title: {
       color: colors.ink,
       fontSize: 22,
@@ -101,6 +109,13 @@ export function buatStyles(colors: Palet) {
       borderColor: colors.hairline,
       borderRadius: 8,
     },
+    dropdownLabelRow: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
     categoryPlaceholderText: {
       color: colors.inkSubtle,
       fontSize: 16,
@@ -137,15 +152,41 @@ export function buatStyles(colors: Palet) {
     },
     submitButton: {
       minHeight: 48,
+      marginTop: 4,
+      marginBottom: 4,
       alignItems: "center",
       justifyContent: "center",
       padding: 14,
       backgroundColor: colors.primary,
       borderRadius: 8,
     },
+    dashboardSubmitButton: {
+      marginTop: 16,
+      marginBottom: 0,
+    },
+    dashboardListTitle: {
+      marginTop: 16,
+      marginBottom: 4,
+      color: colors.ink,
+      fontSize: 18,
+      fontWeight: "600",
+    },
+    buttonContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+    },
     submitText: {
       color: colors.onPrimary,
       fontSize: 14,
+      fontWeight: "600",
+    },
+    sectionTitle: {
+      marginTop: 16,
+      marginBottom: 4,
+      color: colors.ink,
+      fontSize: 18,
       fontWeight: "600",
     },
     listTitle: {
@@ -214,6 +255,54 @@ export function buatStyles(colors: Palet) {
     submitButtonDisabled: {
       opacity: 0.45,
     },
+    filterDropdown: {
+      minHeight: 48,
+      justifyContent: "center",
+      padding: 12,
+      marginBottom: 8,
+      backgroundColor: colors.surface1,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      borderRadius: 8,
+    },
+    filterDropdownText: {
+      flex: 1,
+      color: colors.ink,
+      fontSize: 16,
+    },
+    filterDropdownOptions: {
+      marginBottom: 16,
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      borderRadius: 8,
+      overflow: "hidden",
+    },
+    filterDropdownOption: {
+      minHeight: 44,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      paddingHorizontal: 12,
+      borderBottomWidth: 1,
+      borderBottomColor: colors.hairline,
+    },
+    filterDropdownOptionActive: {
+      backgroundColor: colors.surface2,
+    },
+    filterOptionLabelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    filterDropdownOptionText: {
+      color: colors.inkMuted,
+      fontSize: 14,
+    },
+    filterDropdownOptionTextActive: {
+      color: colors.ink,
+      fontWeight: "600",
+    },
     filterContent: {
       gap: 8,
       paddingVertical: 4,
@@ -241,11 +330,43 @@ export function buatStyles(colors: Palet) {
     filterOptionTextActive: {
       color: colors.ink,
     },
-    filterSummary: {
-      marginTop: 8,
-      marginBottom: 12,
+    statusSummaryRow: {
+      flexDirection: "row",
+      gap: 8,
+      marginBottom: 20,
+    },
+    statusSummaryCard: {
+      flex: 1,
+      minHeight: 104,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 12,
+      paddingHorizontal: 6,
+      backgroundColor: colors.surface1,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      borderRadius: 8,
+    },
+    statusSummaryIcon: {
+      width: 28,
+      height: 28,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    statusSummaryLabel: {
+      marginTop: 6,
       color: colors.inkMuted,
       fontSize: 12,
+      fontWeight: "500",
+      textAlign: "center",
+    },
+    statusSummaryValue: {
+      marginTop: 2,
+      color: colors.ink,
+      fontSize: 24,
+      fontWeight: "600",
+      lineHeight: 29,
+      textAlign: "center",
     },
     notificationBanner: {
       marginBottom: 16,
@@ -254,6 +375,32 @@ export function buatStyles(colors: Palet) {
       borderWidth: 1,
       borderColor: colors.hairline,
       borderRadius: 8,
+    },
+    menuDropdown: {
+      minHeight: 48,
+      justifyContent: "center",
+      padding: 12,
+      marginTop: 4,
+      marginBottom: 8,
+      backgroundColor: colors.surface1,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      borderRadius: 8,
+    },
+    menuOption: {
+      minHeight: 44,
+      justifyContent: "center",
+      padding: 12,
+      marginBottom: 12,
+      backgroundColor: colors.surface2,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      borderRadius: 8,
+    },
+    menuOptionText: {
+      color: colors.ink,
+      fontSize: 14,
+      fontWeight: "600",
     },
     notificationText: {
       color: colors.ink,
@@ -314,6 +461,29 @@ export function buatStyles(colors: Palet) {
       alignItems: "center",
       marginBottom: 28,
     },
+    logoLockup: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 10,
+      marginBottom: 20,
+    },
+    authMark: {
+      width: 52,
+      height: 52,
+    },
+    authWordmark: {
+      width: 148,
+      height: 42,
+    },
+    headerLogo: {
+      width: 28,
+      height: 28,
+    },
+    headerWordmark: {
+      width: 100,
+      height: 28,
+    },
     authTitle: {
       color: colors.ink,
       fontSize: 28,
@@ -341,9 +511,16 @@ export function buatStyles(colors: Palet) {
       fontSize: 14,
       fontWeight: "600",
     },
+    headerActionContent: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
     themeButton: {
-      paddingHorizontal: 12,
-      paddingVertical: 6,
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 10,
+      paddingVertical: 8,
       borderWidth: 1,
       borderColor: colors.hairline,
       borderRadius: 8,
