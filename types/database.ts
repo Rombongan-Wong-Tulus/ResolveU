@@ -1,4 +1,5 @@
 import type { Kategori, Status, Tiket } from "../constants/data";
+import type { Role } from "./roles";
 
 export type TiketRow = {
   id: string;
@@ -33,6 +34,12 @@ export function keTiket(row: TiketRow): Tiket {
 export type Database = {
   public: {
     Tables: {
+      profiles: {
+        Row: { id: string; nama: string | null; role: Role; created_at: string };
+        Insert: { id: string; nama?: string | null; role?: Role; created_at?: string };
+        Update: { nama?: string | null; role?: Role };
+        Relationships: [];
+      };
       tiket: {
         Row: TiketRow;
         Insert: TiketInsert;

@@ -8,6 +8,7 @@ import { useTema } from "../../context/ThemeContext";
 import { STATUS_COLORS } from "../../constants/styles";
 import { Loading } from "../../components/Loading";
 import { ErrorMessage } from "../../components/ErrorMessage";
+import { useAuth } from "../../context/AuthContext";
 
 const OPSI_FILTER = ["Semua", ...STATUS] as const;
 type FilterStatus = (typeof OPSI_FILTER)[number];
@@ -48,6 +49,7 @@ export default function Index() {
   // Hook membaca filter status dari query param, misal /?status=Open.
   const { status } = useLocalSearchParams<{ status?: string }>();
   const { tiket, loading, error, muatUlang, pesan, setPesan } = useTiket();
+  const { role } = useAuth();
 
   // Hook menghilangkan notifikasi setelah 2,5 detik dan membatalkan timer saat pesan berubah.
   useEffect(() => {
@@ -111,7 +113,7 @@ export default function Index() {
           <View>
             <View style={styles.header}>
               <Text style={styles.title}>ResolveU</Text>
-              <Text style={styles.subtitle}>Helpdesk IT Kampus</Text>
+              <Text style={styles.subtitle}>Helpdesk IT Kampus · {role ?? "user"}</Text>
             </View>
             {pesan.length > 0 && (
               <View style={styles.notificationBanner}>

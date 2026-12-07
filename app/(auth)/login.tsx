@@ -20,7 +20,7 @@ export default function Login() {
         ? await supabase.auth.signUp({
             email: email.trim(),
             password,
-            options: { data: { nama: nama.trim(), role: "mahasiswa" } },
+            options: { data: { nama: nama.trim() } },
           })
         : await supabase.auth.signInWithPassword({
             email: email.trim(),

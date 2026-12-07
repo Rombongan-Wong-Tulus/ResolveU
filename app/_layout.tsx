@@ -32,13 +32,22 @@ function TombolTema() {
 // Komponen dalam: butuh useTema() sehingga berada di dalam ThemeProvider.
 function AuthGuard() {
   const segments = useSegments();
-  const { isLoading, session } = useAuth();
+  const { isLoading, session, error } = useAuth();
+  const { styles } = useTema();
   const inAuth = segments[0] === "(auth)" || segments[0] === "login";
 
   if (isLoading) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+      <View style={styles.authLoadingContainer}>
         <ActivityIndicator />
+      </View>
+    );
+  }
+
+  if (error) {
+    return (
+      <View style={styles.authErrorContainer}>
+        <Text style={styles.errorText}>{error}</Text>
       </View>
     );
   }
