@@ -11,7 +11,8 @@ export async function ambilTiketSaya(): Promise<Tiket[]> {
   const { data, error } = await supabase
     .from("tiket")
     .select("*")
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .range(0, 49);
 
   if (error) {
     throw new Error(`Gagal mengambil tiket: ${error.message}`);
@@ -49,11 +50,13 @@ export async function buatTiketBaru(input: BuatTiketInput): Promise<Tiket> {
 export async function ubahStatusTiket(
   id: string,
   status: Status,
+  adminResponse: string,
 ): Promise<Tiket> {
-  const { data, error } = await supabase
-    .from("tiket")
-    .update({ status })
-    .eq("id", id)
+  const { data, error } = await supabase.rpc("update_ticket_handling", {
+    ticket_id: id,
+    next_status: status,
+    next_response: adminResponse,
+  })
     .select("*")
     .maybeSingle();
 

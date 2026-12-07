@@ -11,6 +11,8 @@ export interface Tiket {
   kategori: Kategori;
   deskripsi: string;
   status: Status;
+  adminResponse: string | null;
+  handledAt: string | null;
 }
 
 export function isKategori(value: string): value is Kategori {
