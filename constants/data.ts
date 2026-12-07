@@ -13,6 +13,7 @@ export interface Tiket {
   status: Status;
   adminResponse: string | null;
   handledAt: string | null;
+  attachmentCount?: number;
 }
 
 export function isKategori(value: string): value is Kategori {

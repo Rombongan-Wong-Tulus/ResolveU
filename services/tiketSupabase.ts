@@ -2,10 +2,7 @@ import type { Status, Tiket } from "../constants/data";
 import { keTiket } from "../types/database";
 import { supabase } from "./supabase";
 
-export type BuatTiketInput = Pick<
-  Tiket,
-  "nama" | "ruangan" | "deskripsi" | "kategori"
->;
+export type BuatTiketInput = Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">;
 
 export async function ambilTiketSaya(): Promise<Tiket[]> {
   const { data, error } = await supabase
