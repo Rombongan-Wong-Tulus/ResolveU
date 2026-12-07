@@ -1,6 +1,8 @@
-import { Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Image } from "react-native";
+import { ambilFoto, ambilLampiran, pilihFotoGaleri, unggahFoto, type FotoPilihan } from "../../../services/attachmentService";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { statusBerikutnya } from "../../../constants/data";
@@ -18,7 +20,13 @@ export default function DetailTiket() {
   const { role } = useAuth();
   const { tiket, loading, ubahStatus, hapus, setPesan } = useTiket();
   const [responsAdmin, setResponsAdmin] = useState("");
+  const [foto, setFoto] = useState<FotoPilihan | null>(null);
+  const [lampiran, setLampiran] = useState<Array<{ id: string; url: string; file_name: string; error?: string }>>([]);
+  const [menyimpan, setMenyimpan] = useState(false);
+  const menyimpanRef = useRef(false);
   const tiketDitemukan = tiket.find((item) => item.id === id);
+  useEffect(() => { if (id) void ambilLampiran(id).then(setLampiran).catch(() => setLampiran([])); }, [id]);
+
   const statusSelanjutnya = tiketDitemukan
     ? statusBerikutnya(tiketDitemukan.status)
     : null;
@@ -30,22 +38,35 @@ export default function DetailTiket() {
 
   // Status diperbarui bersama notifikasi untuk ditampilkan di daftar.
   const perbaruiStatus = async () => {
-    if (!tiketDitemukan || !statusSelanjutnya) return;
+    if (!tiketDitemukan || !statusSelanjutnya || menyimpanRef.current) return;
+    menyimpanRef.current = true;
     try {
+      setMenyimpan(true);
       await ubahStatus(tiketDitemukan.id, statusSelanjutnya, responsAdmin);
+      const currentUser = (await import("../../../services/supabase")).supabase.auth.getUser();
+      const { data: authData } = await currentUser;
+      if (foto && authData.user) { await unggahFoto(tiketDitemukan.id, authData.user.id, foto); setFoto(null); setLampiran(await ambilLampiran(tiketDitemukan.id)); }
       setPesan("Status tiket diperbarui");
     } catch (err) {
       setPesan(err instanceof Error ? err.message : "Status gagal diperbarui.");
+    } finally {
+      menyimpanRef.current = false;
+      setMenyimpan(false);
     }
   };
 
   const hapusTiket = async () => {
-    if (!tiketDitemukan) return;
+    if (!tiketDitemukan || menyimpanRef.current) return;
+    menyimpanRef.current = true;
+    setMenyimpan(true);
     try {
       await hapus(tiketDitemukan.id);
       router.replace("/");
     } catch (err) {
       setPesan(err instanceof Error ? err.message : "Tiket gagal dihapus.");
+    } finally {
+      menyimpanRef.current = false;
+      setMenyimpan(false);
     }
   };
 
@@ -80,7 +101,11 @@ export default function DetailTiket() {
 
   return (
     <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
-      <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.container}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+      >
         <View style={styles.ticketCard}>
           <View style={styles.ticketHeader}>
             <Text style={styles.ticketName}>{tiketDitemukan.nama}</Text>
@@ -98,6 +123,7 @@ export default function DetailTiket() {
           <View style={styles.deskripsiBlock}>
             <Text style={styles.ticketDescription}>{tiketDitemukan.deskripsi}</Text>
           </View>
+          {lampiran.length > 0 && <View style={styles.photoGallery}>{lampiran.map((item) => item.url ? <Image key={item.id} source={{ uri: item.url }} style={styles.photoImage} /> : <Text key={item.id} style={styles.errorText}>{item.error ?? "Foto tidak tersedia."}</Text>)}</View>}
           {tiketDitemukan.adminResponse && (
             <View style={styles.deskripsiBlock}>
               <Text style={styles.ticketDetail}>Respons Admin</Text>
@@ -118,22 +144,26 @@ export default function DetailTiket() {
               style={styles.input}
             />
           )}
+          {(role === "admin" || role === "super_admin") && <View style={styles.photoActions}><Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Ambil Foto</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Galeri</Text></Pressable></View>}
+          {foto ? <Image source={{ uri: foto.uri }} style={styles.photoImage} /> : null}
           {(role === "admin" || role === "super_admin") && statusSelanjutnya && (
             <Pressable
               accessibilityRole="button"
-              onPress={perbaruiStatus}
+              onPress={() => void perbaruiStatus()}
+              disabled={menyimpan}
               style={styles.submitButton}
             >
               <View style={styles.buttonContent}>
                 <MaterialCommunityIcons name="progress-check" size={20} color={colors.onPrimary} />
-                <Text style={styles.submitText}>Ubah ke {statusSelanjutnya}</Text>
+                {menyimpan ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.submitText}>Ubah ke {statusSelanjutnya}</Text>}
               </View>
             </Pressable>
           )}
           {role === "super_admin" && (
             <Pressable
               accessibilityRole="button"
-              onPress={hapusTiket}
+              onPress={() => void hapusTiket()}
+              disabled={menyimpan}
               style={styles.secondaryButton}
             >
               <View style={styles.buttonContent}>
@@ -153,7 +183,7 @@ export default function DetailTiket() {
             </View>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

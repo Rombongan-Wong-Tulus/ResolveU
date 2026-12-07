@@ -1,15 +1,35 @@
-import { Stack } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
 import { useTema } from "../../context/ThemeContext";
 import { buatHeaderOptions } from "../../constants/styles";
 
+function HeaderTitle() {
+  const { user, role } = useAuth();
+  const { styles, colors } = useTema();
+  const nama = user?.user_metadata?.nama || user?.email || "Pengguna";
+  const label = role === "super_admin" ? "Super Admin" : role === "admin" ? "Admin" : "User";
+
+  return (
+    <View style={styles.headerProfileTitle}>
+      <View style={styles.headerProfileAvatar}>
+        <MaterialCommunityIcons name="account" size={18} color={colors.inkMuted} />
+      </View>
+      <View>
+        <Text style={styles.headerProfileName}>Hi! {nama}</Text>
+        <Text style={styles.headerProfileRole}>{label}</Text>
+      </View>
+    </View>
+  );
+}
+
 function HeaderActions() {
+  const router = useRouter();
   const { signOut } = useAuth();
   const { darkMode, toggleTema, styles } = useTema();
   return (
-    <View style={{ flexDirection: "row", gap: 8 }}>
+    <View style={styles.headerActions}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={darkMode ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
@@ -18,13 +38,12 @@ function HeaderActions() {
       >
         <View style={styles.headerActionContent}>
           <MaterialCommunityIcons name={darkMode ? "weather-sunny" : "weather-night"} size={18} color={styles.themeButtonText.color} />
-          <Text style={styles.themeButtonText}>{darkMode ? "Mode terang" : "Mode gelap"}</Text>
         </View>
       </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Buka notifikasi" onPress={() => router.push("/notifikasi")} style={styles.themeButton}><MaterialCommunityIcons name="bell-outline" size={18} color={styles.themeButtonText.color} /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Keluar dari akun" onPress={signOut} style={styles.themeButton}>
         <View style={styles.headerActionContent}>
           <MaterialCommunityIcons name="logout" size={18} color={styles.themeButtonText.color} />
-          <Text style={styles.themeButtonText}>Keluar</Text>
         </View>
       </Pressable>
     </View>
@@ -35,10 +54,11 @@ export default function AppLayout() {
   const { colors } = useTema();
   return (
     <Stack screenOptions={buatHeaderOptions(colors)}>
-      <Stack.Screen name="index" options={{ title: "ResolveU", headerRight: () => <HeaderActions /> }} />
+      <Stack.Screen name="index" options={{ headerTitle: () => <HeaderTitle />, headerRight: () => <HeaderActions /> }} />
       <Stack.Screen name="buat" options={{ title: "Buat Tiket", presentation: "modal" }} />
       <Stack.Screen name="tiket/[id]" options={{ title: "Detail Tiket" }} />
       <Stack.Screen name="pengguna" options={{ title: "Pengguna" }} />
+      <Stack.Screen name="notifikasi" options={{ title: "Notifikasi" }} />
     </Stack>
   );
 }
