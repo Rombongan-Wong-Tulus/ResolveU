@@ -10,6 +10,12 @@ import type { Role } from "../../types/roles";
 
 type Profil = { id: string; nama: string | null; role: Role };
 
+function labelRole(role: Role) {
+  if (role === "super_admin") return "Super Admin";
+  if (role === "admin") return "Admin";
+  return "User";
+}
+
 export default function Pengguna() {
   const router = useRouter();
   const { role } = useAuth();
@@ -46,18 +52,24 @@ export default function Pengguna() {
       keyExtractor={(item) => item.id}
       refreshing={loading}
       onRefresh={muat}
-      ListHeaderComponent={<View><View style={styles.brandRow}><Image source={require("../../image/ResolveU-Logo.png")} style={styles.headerLogo} resizeMode="contain" /><Image source={darkMode ? require("../../image/ResolveU-Text-Dark.png") : require("../../image/ResolveU-Text-Light.png")} style={styles.headerWordmark} resizeMode="contain" /><MaterialCommunityIcons name="account-group-outline" size={20} color={colors.inkSubtle} /><Text style={styles.title}>Pengguna</Text></View>{error ? <Text style={styles.errorText}>{error}</Text> : null}</View>}
+      ListHeaderComponent={<View><View style={styles.pageHeading}><MaterialCommunityIcons name="account-group-outline" size={24} color={colors.inkMuted} /><View><Text style={styles.pageTitle}>Kelola Pengguna</Text><Text style={styles.pageSubtitle}>Atur akses dan role akun</Text></View></View>{error ? <Text style={styles.errorText}>{error}</Text> : null}</View>}
       ListEmptyComponent={<Text style={styles.emptyText}>{loading ? "Memuat pengguna..." : "Belum ada pengguna."}</Text>}
       renderItem={({ item }) => <View style={styles.ticketCard}>
         <Text style={styles.ticketName}>{item.nama ?? "Tanpa nama"}</Text>
-        <Text style={styles.ticketDetail}>Role: {item.role}</Text>
-        <Pressable accessibilityRole="button" onPress={() => setRoleTerbuka(roleTerbuka === item.id ? null : item.id)} style={styles.secondaryButton}>
-          <Text style={styles.secondaryText}>{roleTerbuka === item.id ? "Tutup pilihan" : "Pilih role"}</Text>
+        <View style={styles.userRoleRow}>
+          <MaterialCommunityIcons name="shield-account-outline" size={18} color={colors.inkSubtle} />
+          <Text style={styles.ticketDetail}>{labelRole(item.role)}</Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded: roleTerbuka === item.id }} onPress={() => setRoleTerbuka(roleTerbuka === item.id ? null : item.id)} style={styles.roleDropdown}>
+          <View style={styles.dropdownLabelRow}>
+            <Text style={styles.filterDropdownText}>{roleTerbuka === item.id ? "Tutup pilihan" : "Pilih role"}</Text>
+            <MaterialCommunityIcons name={roleTerbuka === item.id ? "chevron-up" : "chevron-down"} size={20} color={colors.inkSubtle} />
+          </View>
         </Pressable>
         {roleTerbuka === item.id && <View style={styles.categoryOptions}>
-          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "user")} style={styles.categoryOption}><Text style={styles.categoryOptionText}>user</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "admin")} style={styles.categoryOption}><Text style={styles.categoryOptionText}>admin</Text></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "super_admin")} style={styles.categoryOption}><Text style={styles.categoryOptionText}>super_admin</Text></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "user")} style={[styles.categoryOption, item.role === "user" && styles.categoryOptionSelected]}><Text style={styles.categoryOptionText}>User</Text>{item.role === "user" ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}</Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "admin")} style={[styles.categoryOption, item.role === "admin" && styles.categoryOptionSelected]}><Text style={styles.categoryOptionText}>Admin</Text>{item.role === "admin" ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}</Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "super_admin")} style={[styles.categoryOption, item.role === "super_admin" && styles.categoryOptionSelected]}><Text style={styles.categoryOptionText}>Super Admin</Text>{item.role === "super_admin" ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}</Pressable>
         </View>}
       </View>}
     />

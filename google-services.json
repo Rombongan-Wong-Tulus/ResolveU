@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "295183026532",
+    "project_id": "resolveu-bfa5c",
+    "storage_bucket": "resolveu-bfa5c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:295183026532:android:bcc972f84598b578bf1271",
+        "android_client_info": {
+          "package_name": "com.resolveu.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAHo3CdIWsXQrydM9CyfIYa2LoGXiS06RI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

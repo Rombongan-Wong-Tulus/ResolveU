@@ -6,5 +6,5 @@
 update public.profiles
 set role = 'super_admin'
 where id = (
-  select id from auth.users where email = 'admin@gmail.com'
+  select id from auth.users where email = 'superadmin@gmail.com'
 );
