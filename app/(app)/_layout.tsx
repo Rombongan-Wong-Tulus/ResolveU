@@ -40,6 +40,7 @@ function HeaderActions() {
           <MaterialCommunityIcons name={darkMode ? "weather-sunny" : "weather-night"} size={18} color={styles.themeButtonText.color} />
         </View>
       </Pressable>
+      <Pressable accessibilityRole="button" accessibilityLabel="Buka push notification" onPress={() => router.push("/push")} style={styles.themeButton}><MaterialCommunityIcons name="cellphone-message" size={18} color={styles.themeButtonText.color} /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Buka notifikasi" onPress={() => router.push("/notifikasi")} style={styles.themeButton}><MaterialCommunityIcons name="bell-outline" size={18} color={styles.themeButtonText.color} /></Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Keluar dari akun" onPress={signOut} style={styles.themeButton}>
         <View style={styles.headerActionContent}>
@@ -59,6 +60,7 @@ export default function AppLayout() {
       <Stack.Screen name="tiket/[id]" options={{ title: "Detail Tiket" }} />
       <Stack.Screen name="pengguna" options={{ title: "Pengguna" }} />
       <Stack.Screen name="notifikasi" options={{ title: "Notifikasi" }} />
+      <Stack.Screen name="push" options={{ title: "Push Notification" }} />
     </Stack>
   );
 }
