@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { Image } from "react-native";
@@ -23,6 +24,7 @@ export default function DetailTiket() {
   const [foto, setFoto] = useState<FotoPilihan | null>(null);
   const [lampiran, setLampiran] = useState<Array<{ id: string; url: string; file_name: string; error?: string }>>([]);
   const [menyimpan, setMenyimpan] = useState(false);
+  const [notificationId, setNotificationId] = useState<string | null>(null);
   const menyimpanRef = useRef(false);
   const tiketDitemukan = tiket.find((item) => item.id === id);
   useEffect(() => { if (id) void ambilLampiran(id).then(setLampiran).catch(() => setLampiran([])); }, [id]);
@@ -53,6 +55,25 @@ export default function DetailTiket() {
       menyimpanRef.current = false;
       setMenyimpan(false);
     }
+  };
+
+  const ingatkanSaya = async () => {
+    if (!tiketDitemukan) return;
+    const scheduledId = await Notifications.scheduleNotificationAsync({
+      content: {
+        title: "Pengingat tiket",
+        body: tiketDitemukan.nama,
+        data: { screen: `/tiket/${id}` },
+      },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
+    });
+    setNotificationId(scheduledId);
+  };
+
+  const batalkanPengingat = async () => {
+    if (!notificationId) return;
+    await Notifications.cancelScheduledNotificationAsync(notificationId);
+    setNotificationId(null);
   };
 
   const hapusTiket = async () => {
@@ -132,6 +153,12 @@ export default function DetailTiket() {
           )}
         </View>
         <View style={styles.buttonColumn}>
+          <Pressable accessibilityRole="button" onPress={() => void ingatkanSaya()} style={styles.submitButton}>
+            <Text style={styles.submitText}>Ingatkan saya</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void batalkanPengingat()} disabled={!notificationId} style={[styles.secondaryButton, !notificationId && styles.submitButtonDisabled]}>
+            <Text style={styles.secondaryText}>Batalkan pengingat</Text>
+          </Pressable>
           {(role === "admin" || role === "super_admin") && (
             <TextInput
               multiline
