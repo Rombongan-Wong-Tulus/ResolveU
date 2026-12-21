@@ -5,7 +5,6 @@ import { Platform } from "react-native";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
     shouldShowBanner: true,
     shouldShowList: true,
     shouldPlaySound: true,
@@ -23,7 +22,7 @@ export async function daftarPushToken(): Promise<string> {
       name: "Notifikasi ResolveU",
       importance: Notifications.AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
-      sound: "default",
+      sound: "custom_sound.wav",
     });
   }
 

@@ -12,7 +12,7 @@
       "expo-router",
       "expo-status-bar",
       "expo-secure-store",
-      "expo-notifications",
+      ["expo-notifications", { "sounds": ["./custom_sound.wav"] }],
       "expo-font"
     ],
     "experiments": {
