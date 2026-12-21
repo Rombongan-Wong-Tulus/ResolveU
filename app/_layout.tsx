@@ -2,7 +2,7 @@ import { Redirect, Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { TiketProvider } from "../context/TiketContext";
 import { ThemeProvider, useTema } from "../context/ThemeContext";
@@ -46,9 +46,14 @@ function AuthGuard() {
   const { isLoading, session, error } = useAuth();
   const { styles } = useTema();
 
+  const lastProcessedId = useRef<string | null>(null);
+
   useEffect(() => {
     if (isLoading || !session) return;
     const navigateFromNotification = (response: Notifications.NotificationResponse) => {
+      const id = response.notification.request.identifier;
+      if (lastProcessedId.current === id) return;
+      lastProcessedId.current = id;
       const screen = response.notification.request.content.data?.screen;
       router.push(typeof screen === "string" && screen ? screen as never : "/" as never);
     };

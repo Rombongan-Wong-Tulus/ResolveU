@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as Notifications from "expo-notifications";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
@@ -25,6 +25,7 @@ export default function DetailTiket() {
   const [lampiran, setLampiran] = useState<Array<{ id: string; url: string; file_name: string; error?: string }>>([]);
   const [menyimpan, setMenyimpan] = useState(false);
   const [notificationId, setNotificationId] = useState<string | null>(null);
+  const [pesanNotif, setPesanNotif] = useState<string | null>(null);
   const menyimpanRef = useRef(false);
   const tiketDitemukan = tiket.find((item) => item.id === id);
   useEffect(() => { if (id) void ambilLampiran(id).then(setLampiran).catch(() => setLampiran([])); }, [id]);
@@ -59,21 +60,58 @@ export default function DetailTiket() {
 
   const ingatkanSaya = async () => {
     if (!tiketDitemukan) return;
-    const scheduledId = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: "Pengingat tiket",
-        body: tiketDitemukan.nama,
-        data: { screen: `/tiket/${id}` },
-      },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5 },
-    });
-    setNotificationId(scheduledId);
+    if (notificationId) {
+      try {
+        await Notifications.cancelScheduledNotificationAsync(notificationId);
+        setNotificationId(null);
+      } catch (e) {
+        setPesanNotif("Gagal batal pengingat lama: " + (e instanceof Error ? e.message : String(e)));
+        return;
+      }
+    }
+    try {
+      if (Platform.OS === "android") {
+        await Notifications.setNotificationChannelAsync("resolveu_reminder", {
+          name: "Pengingat Tiket",
+          importance: Notifications.AndroidImportance.MAX,
+        });
+      }
+      const { status: statusPerizinan } = await Notifications.getPermissionsAsync();
+      if (statusPerizinan !== "granted") {
+        const { status: permintaan } = await Notifications.requestPermissionsAsync();
+        if (permintaan !== "granted") {
+          setPesanNotif("Izin notifikasi ditolak");
+          return;
+        }
+      }
+      const scheduledId = await Notifications.scheduleNotificationAsync({
+        content: {
+          title: "Pengingat tiket",
+          body: tiketDitemukan.nama,
+          data: { screen: `/tiket/${id}` },
+        },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL,
+          seconds: 5,
+          channelId: "resolveu_reminder",
+        },
+      });
+      setNotificationId(scheduledId);
+      setPesanNotif("Pengingat dijadwalkan (5 detik)");
+    } catch (e) {
+      setPesanNotif("Gagal menjadwalkan: " + (e instanceof Error ? e.message : String(e)));
+    }
   };
 
   const batalkanPengingat = async () => {
     if (!notificationId) return;
-    await Notifications.cancelScheduledNotificationAsync(notificationId);
-    setNotificationId(null);
+    try {
+      await Notifications.cancelScheduledNotificationAsync(notificationId);
+      setNotificationId(null);
+      setPesanNotif("Pengingat dibatalkan");
+    } catch (e) {
+      setPesanNotif("Gagal membatalkan: " + (e instanceof Error ? e.message : String(e)));
+    }
   };
 
   const hapusTiket = async () => {
@@ -209,6 +247,7 @@ export default function DetailTiket() {
               <Text style={styles.secondaryText}>Kembali</Text>
             </View>
           </Pressable>
+          {pesanNotif && <Text style={styles.notificationText}>{pesanNotif}</Text>}
         </View>
       </ScrollView>
     </SafeAreaView>
