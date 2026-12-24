@@ -4,9 +4,10 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { Image } from "react-native";
 import { ambilFoto, ambilLampiran, pilihFotoGaleri, unggahFoto, type FotoPilihan } from "../../../services/attachmentService";
+import { ambilTiketById } from "../../../services/tiketSupabase";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { statusBerikutnya } from "../../../constants/data";
+import { statusBerikutnya, type Tiket } from "../../../constants/data";
 import { useTiket } from "../../../context/TiketContext";
 import { useAuth } from "../../../context/AuthContext";
 import { useTema } from "../../../context/ThemeContext";
@@ -26,8 +27,18 @@ export default function DetailTiket() {
   const [menyimpan, setMenyimpan] = useState(false);
   const [notificationId, setNotificationId] = useState<string | null>(null);
   const [pesanNotif, setPesanNotif] = useState<string | null>(null);
+  const [tiketFallback, setTiketFallback] = useState<Tiket | null>(null);
+  const [memuatFallback, setMemuatFallback] = useState(false);
   const menyimpanRef = useRef(false);
-  const tiketDitemukan = tiket.find((item) => item.id === id);
+  const tiketDitemukan = tiket.find((item) => item.id === id) ?? tiketFallback;
+  useEffect(() => {
+    if (!id || tiket.some((item) => item.id === id)) return;
+    setMemuatFallback(true);
+    void ambilTiketById(id)
+      .then(setTiketFallback)
+      .catch(() => setTiketFallback(null))
+      .finally(() => setMemuatFallback(false));
+  }, [id, tiket]);
   useEffect(() => { if (id) void ambilLampiran(id).then(setLampiran).catch(() => setLampiran([])); }, [id]);
 
   const statusSelanjutnya = tiketDitemukan
@@ -134,6 +145,14 @@ export default function DetailTiket() {
     return (
       <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
         <Loading />
+      </SafeAreaView>
+    );
+  }
+
+  if (memuatFallback) {
+    return (
+      <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
+        <Loading pesan="Memuat detail tiket..." />
       </SafeAreaView>
     );
   }

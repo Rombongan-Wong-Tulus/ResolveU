@@ -2,10 +2,12 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { useTema } from "../../context/ThemeContext";
+import { useAuth } from "../../context/AuthContext";
 import { daftarPushToken } from "../../services/pushNotificationService";
 
 export default function PushNotification() {
   const { styles } = useTema();
+  const { user } = useAuth();
   const [token, setToken] = useState("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
@@ -14,7 +16,8 @@ export default function PushNotification() {
     setLoading(true);
     setStatus("");
     try {
-      setToken(await daftarPushToken());
+      if (!user) throw new Error("Sesi pengguna tidak ditemukan.");
+      setToken(await daftarPushToken(user.id));
       setStatus("Perangkat berhasil didaftarkan.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Registrasi push gagal.");

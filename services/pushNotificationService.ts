@@ -2,6 +2,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { supabase } from "./supabase";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -12,7 +13,7 @@ Notifications.setNotificationHandler({
   }),
 });
 
-export async function daftarPushToken(): Promise<string> {
+export async function daftarPushToken(userId?: string): Promise<string> {
   if (!Device.isDevice) {
     throw new Error("Push notification hanya dapat diuji pada perangkat fisik.");
   }
@@ -40,5 +41,14 @@ export async function daftarPushToken(): Promise<string> {
   if (!projectId) throw new Error("EAS projectId belum dikonfigurasi.");
 
   const result = await Notifications.getExpoPushTokenAsync({ projectId });
+  if (userId) {
+    const { error } = await supabase.from("push_tokens").upsert({
+      user_id: userId,
+      token: result.data,
+      platform: Platform.OS === "ios" ? "ios" : "android",
+      is_active: true,
+    }, { onConflict: "user_id,token" });
+    if (error) throw new Error(`Token gagal disimpan: ${error.message}`);
+  }
   return result.data;
 }

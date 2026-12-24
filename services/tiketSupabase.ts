@@ -4,6 +4,12 @@ import { supabase } from "./supabase";
 
 export type BuatTiketInput = Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">;
 
+export async function ambilTiketById(id: string): Promise<Tiket | null> {
+  const { data, error } = await supabase.from("tiket").select("*").eq("id", id).maybeSingle();
+  if (error) throw new Error(`Gagal mengambil tiket: ${error.message}`);
+  return data ? keTiket(data) : null;
+}
+
 export async function ambilTiketSaya(): Promise<Tiket[]> {
   const { data, error } = await supabase
     .from("tiket")
