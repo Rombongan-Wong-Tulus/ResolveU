@@ -1,9 +1,11 @@
 import { Stack, useRouter } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Platform, Pressable, Text, View } from "react-native";
+import { useEffect } from "react";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
 import { useTema } from "../../context/ThemeContext";
 import { buatHeaderOptions } from "../../constants/styles";
+import { daftarPushToken } from "../../services/pushNotificationService";
 
 function HeaderTitle() {
   const { user, role } = useAuth();
@@ -53,6 +55,14 @@ function HeaderActions() {
 
 export default function AppLayout() {
   const { colors } = useTema();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (Platform.OS !== "web" && user?.id) {
+      void daftarPushToken(user.id).catch(() => undefined);
+    }
+  }, [user?.id]);
+
   return (
     <Stack screenOptions={buatHeaderOptions(colors)}>
       <Stack.Screen name="index" options={{ headerTitle: () => <HeaderTitle />, headerRight: () => <HeaderActions /> }} />
