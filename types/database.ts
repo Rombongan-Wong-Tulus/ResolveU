@@ -24,6 +24,7 @@ export type TiketInsert = Pick<
 export type TiketUpdate = Partial<TiketInsert>;
 export type AttachmentRow = { id: string; tiket_id: string; uploaded_by: string; file_path: string; file_name: string; mime_type: string; created_at: string };
 export type NotificationRow = { id: string; recipient_id: string; tiket_id: string | null; type: string; title: string; body: string; is_read: boolean; created_at: string };
+export type PushTokenRow = { id: string; user_id: string; token: string; platform: "android" | "ios"; is_active: boolean; created_at: string; updated_at: string };
 
 export function keTiket(row: TiketRow): Tiket {
   return {
@@ -57,6 +58,12 @@ export type Database = {
         Row: NotificationRow;
         Insert: Omit<NotificationRow, "id" | "created_at"> & Partial<Pick<NotificationRow, "id" | "created_at">>;
         Update: Partial<NotificationRow>;
+        Relationships: [];
+      };
+      push_tokens: {
+        Row: PushTokenRow;
+        Insert: Omit<PushTokenRow, "id" | "created_at" | "updated_at"> & Partial<Pick<PushTokenRow, "id" | "created_at" | "updated_at">>;
+        Update: Partial<PushTokenRow>;
         Relationships: [];
       };
       tiket: {
