@@ -22,3 +22,7 @@ ios/
 
 expo-env.d.ts
 # @end expo-cli
+
+# Firebase service-account private keys
+*-firebase-adminsdk-*.json
+service-account*.json

@@ -137,3 +137,24 @@ using (public.user_role() = 'super_admin');
 create index if not exists tiket_user_id_idx on public.tiket(user_id);
 create index if not exists tiket_created_at_idx on public.tiket(created_at desc);
 create index if not exists tiket_status_created_at_idx on public.tiket(status, created_at desc);
+
+create table if not exists public.ticket_attachments (
+  id uuid primary key default gen_random_uuid(), tiket_id uuid not null references public.tiket(id) on delete cascade,
+  uploaded_by uuid not null references auth.users(id) on delete cascade, file_path text not null, file_name text not null,
+  mime_type text not null default 'image/jpeg', created_at timestamptz not null default now()
+);
+create table if not exists public.notifications (
+  id uuid primary key default gen_random_uuid(), recipient_id uuid not null references auth.users(id) on delete cascade,
+  tiket_id uuid references public.tiket(id) on delete cascade, type text not null, title text not null, body text not null,
+  is_read boolean not null default false, created_at timestamptz not null default now()
+);
+
+alter table public.ticket_attachments enable row level security;
+alter table public.notifications enable row level security;
+grant select, insert on public.ticket_attachments to authenticated;
+grant select, update on public.notifications to authenticated;
+create policy "Lampiran sesuai akses tiket" on public.ticket_attachments for select to authenticated using (exists (select 1 from public.tiket t where t.id = tiket_id and (t.user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'))));
+create policy "Akses lampiran ticket" on storage.objects for select to authenticated using (bucket_id = 'ticket-attachments' and (public.user_role() in ('admin', 'super_admin') or (storage.foldername(name))[1] in (select id::text from public.tiket where user_id = auth.uid())));
+create policy "Pengguna mengunggah lampiran sesuai akses" on public.ticket_attachments for insert to authenticated with check (uploaded_by = auth.uid() and exists (select 1 from public.tiket t where t.id = tiket_id and (t.user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'))));
+create policy "Pengguna melihat notifikasinya" on public.notifications for select to authenticated using (recipient_id = auth.uid());
+create policy "Pengguna membaca notifikasinya" on public.notifications for update to authenticated using (recipient_id = auth.uid()) with check (recipient_id = auth.uid());

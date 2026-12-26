@@ -14,6 +14,12 @@ import { useAuth } from "../../context/AuthContext";
 const OPSI_FILTER = ["Semua", ...STATUS] as const;
 type FilterStatus = (typeof OPSI_FILTER)[number];
 
+function labelRole(role: "user" | "admin" | "super_admin" | null) {
+  if (role === "super_admin") return "Super Admin";
+  if (role === "admin") return "Admin";
+  return "User";
+}
+
 function KartuTiket({ item }: { item: Tiket }) {
   const router = useRouter();
   const { styles, colors } = useTema();
@@ -50,7 +56,8 @@ export default function Index() {
   // Hook membaca filter status dari query param, misal /?status=Open.
   const { status } = useLocalSearchParams<{ status?: string }>();
   const { tiket, loading, error, muatUlang, pesan, setPesan } = useTiket();
-  const { role } = useAuth();
+  const { user, role } = useAuth();
+  const namaPengguna = user?.user_metadata?.nama || user?.email || "Pengguna";
   const [menuTerbuka, setMenuTerbuka] = useState(false);
   const [filterTerbuka, setFilterTerbuka] = useState(false);
 
@@ -115,14 +122,13 @@ export default function Index() {
         ListHeaderComponent={
           <View>
             <View style={[styles.header, styles.dashboardHeader]}>
-              <View style={styles.brandRow}>
-                <Image source={require("../../image/ResolveU-Logo.png")} style={styles.headerLogo} resizeMode="contain" />
-                <Image source={darkMode ? require("../../image/ResolveU-Text-Dark.png") : require("../../image/ResolveU-Text-Light.png")} style={styles.headerWordmark} resizeMode="contain" />
-              </View>
-              <Text style={styles.subtitle}>Helpdesk IT Kampus · {role ?? "user"}</Text>
+
               {(role === "admin" || role === "super_admin") && (
                 <>
-                  <Text style={styles.sectionTitle}>Menu Kerja</Text>
+                  <View style={styles.menuSectionHeading}>
+                    <MaterialCommunityIcons name="briefcase-outline" size={20} color={colors.inkMuted} />
+                    <Text style={styles.sectionTitle}>Menu Kerja</Text>
+                  </View>
                   <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ expanded: menuTerbuka }}
@@ -138,7 +144,10 @@ export default function Index() {
               )}
               {menuTerbuka && role === "super_admin" && (
                 <Pressable accessibilityRole="button" onPress={() => router.push("/pengguna")} style={styles.menuOption}>
-                  <Text style={styles.menuOptionText}>Kelola pengguna</Text>
+                  <View style={styles.menuOptionContent}>
+                    <MaterialCommunityIcons name="account-group-outline" size={20} color={colors.inkMuted} />
+                    <Text style={styles.menuOptionText}>Kelola pengguna</Text>
+                  </View>
                 </Pressable>
               )}
             </View>
@@ -158,7 +167,10 @@ export default function Index() {
                 <Text style={styles.submitText}>Buat Tiket</Text>
               </View>
             </Pressable>
-            <Text style={styles.dashboardListTitle}>Daftar Tiket</Text>
+            <View style={styles.ticketSectionHeading}>
+              <MaterialCommunityIcons name="ticket-outline" size={20} color={colors.inkMuted} />
+              <Text style={styles.dashboardListTitle}>Daftar Tiket</Text>
+            </View>
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ expanded: filterTerbuka }}

@@ -8,7 +8,7 @@ interface TiketContextValue {
   loading: boolean;
   error: string;
   muatUlang: () => void;
-  tambahTiket: (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => Promise<void>;
+  tambahTiket: (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => Promise<Tiket>;
   ubahStatus: (id: string, status: Status, adminResponse: string) => Promise<void>;
   hapus: (id: string) => Promise<void>;
   pesan: string;
@@ -47,6 +47,7 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   const tambahTiket = async (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => {
     const baru = await buatTiketBaru(input);
     setTiket((saatIni) => [baru, ...saatIni]);
+    return baru;
   };
 
   const ubahStatus = async (id: string, status: Status, adminResponse: string) => {
