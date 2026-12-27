@@ -77,7 +77,7 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       update_ticket_handling: {
-        Args: { ticket_id: string; next_status: Status; next_response: string };
+        Args: { ticket_id: string; expected_status: Status; next_status: Status; next_response: string };
         Returns: TiketRow;
       };
     };

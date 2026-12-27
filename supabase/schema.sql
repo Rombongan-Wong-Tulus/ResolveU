@@ -90,8 +90,10 @@ create policy "Admin dan super admin mengubah tiket" on public.tiket for update 
 using (public.user_role() in ('admin', 'super_admin'))
 with check (public.user_role() in ('admin', 'super_admin'));
 
+drop function if exists public.update_ticket_handling(uuid, text, text);
 create or replace function public.update_ticket_handling(
   ticket_id uuid,
+  expected_status text,
   next_status text,
   next_response text
 )
@@ -100,26 +102,44 @@ language plpgsql
 security definer
 set search_path = public
 as $$
-declare updated_ticket public.tiket;
+declare
+  current_role text;
+  updated_ticket public.tiket;
 begin
-  if public.user_role() not in ('admin', 'super_admin') then
+  current_role := public.user_role();
+  if current_role is null or current_role not in ('admin', 'super_admin') then
     raise exception 'Hanya admin yang dapat menangani tiket';
   end if;
-  if next_status not in ('Open', 'Proses', 'Selesai') then
-    raise exception 'Status tiket tidak valid';
+
+  if expected_status is null
+    or next_status is null
+    or not (
+      (expected_status = 'Open' and next_status = 'Proses')
+      or (expected_status = 'Proses' and next_status = 'Selesai')
+    ) then
+    raise exception 'Transisi status tiket tidak valid';
   end if;
+
   update public.tiket
   set status = next_status,
-      admin_response = nullif(trim(next_response), ''),
+      admin_response = coalesce(nullif(trim(next_response), ''), admin_response),
       handled_by = auth.uid(),
       handled_at = now()
   where id = ticket_id
+    and status = expected_status
   returning * into updated_ticket;
+
+  if not found then
+    raise exception 'Status tiket sudah berubah atau tiket tidak ditemukan';
+  end if;
+
   return updated_ticket;
 end;
 $$;
 
-grant execute on function public.update_ticket_handling(uuid, text, text) to authenticated;
+revoke all on function public.update_ticket_handling(uuid, text, text, text) from public;
+revoke all on function public.update_ticket_handling(uuid, text, text, text) from anon;
+grant execute on function public.update_ticket_handling(uuid, text, text, text) to authenticated;
 
 create policy "Super admin menghapus tiket" on public.tiket for delete to authenticated
 using (public.user_role() = 'super_admin');
@@ -154,7 +174,56 @@ alter table public.notifications enable row level security;
 grant select, insert on public.ticket_attachments to authenticated;
 grant select, update on public.notifications to authenticated;
 create policy "Lampiran sesuai akses tiket" on public.ticket_attachments for select to authenticated using (exists (select 1 from public.tiket t where t.id = tiket_id and (t.user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'))));
-create policy "Akses lampiran ticket" on storage.objects for select to authenticated using (bucket_id = 'ticket-attachments' and (public.user_role() in ('admin', 'super_admin') or (storage.foldername(name))[1] in (select id::text from public.tiket where user_id = auth.uid())));
 create policy "Pengguna mengunggah lampiran sesuai akses" on public.ticket_attachments for insert to authenticated with check (uploaded_by = auth.uid() and exists (select 1 from public.tiket t where t.id = tiket_id and (t.user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'))));
 create policy "Pengguna melihat notifikasinya" on public.notifications for select to authenticated using (recipient_id = auth.uid());
 create policy "Pengguna membaca notifikasinya" on public.notifications for update to authenticated using (recipient_id = auth.uid()) with check (recipient_id = auth.uid());
+
+insert into storage.buckets (id, name, public)
+values ('ticket-attachments', 'ticket-attachments', false)
+on conflict (id) do update set public = false;
+
+drop policy if exists "Baca lampiran tiket" on storage.objects;
+drop policy if exists "Upload lampiran tiket" on storage.objects;
+drop policy if exists "Hapus lampiran milik sendiri" on storage.objects;
+create policy "Baca lampiran tiket" on storage.objects for select to authenticated using (
+  bucket_id = 'ticket-attachments'
+  and exists (
+    select 1 from public.tiket t
+    where t.id::text = (storage.foldername(name))[1]
+      and (t.user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'))
+  )
+);
+create policy "Upload lampiran tiket" on storage.objects for insert to authenticated with check (
+  bucket_id = 'ticket-attachments'
+  and exists (
+    select 1 from public.tiket t
+    where t.id::text = (storage.foldername(name))[1]
+      and (t.user_id = auth.uid() or public.user_role() in ('admin', 'super_admin'))
+  )
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
+create policy "Hapus lampiran milik sendiri" on storage.objects for delete to authenticated using (
+  bucket_id = 'ticket-attachments'
+  and (storage.foldername(name))[2] = auth.uid()::text
+);
+
+create table if not exists public.push_tokens (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  token text not null,
+  platform text not null check (platform in ('android', 'ios')),
+  is_active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (user_id, token)
+);
+
+alter table public.push_tokens enable row level security;
+grant select, insert, update, delete on public.push_tokens to authenticated;
+
+drop policy if exists "Pengguna mengelola push token sendiri" on public.push_tokens;
+create policy "Pengguna mengelola push token sendiri" on public.push_tokens for all to authenticated
+using (user_id = auth.uid())
+with check (user_id = auth.uid());
+
+create index if not exists push_tokens_user_active_idx on public.push_tokens(user_id, is_active);

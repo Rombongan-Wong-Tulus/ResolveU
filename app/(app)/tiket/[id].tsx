@@ -55,7 +55,7 @@ export default function DetailTiket() {
     menyimpanRef.current = true;
     try {
       setMenyimpan(true);
-      await ubahStatus(tiketDitemukan.id, statusSelanjutnya, responsAdmin);
+      await ubahStatus(tiketDitemukan.id, tiketDitemukan.status, statusSelanjutnya, responsAdmin);
       const currentUser = (await import("../../../services/supabase")).supabase.auth.getUser();
       const { data: authData } = await currentUser;
       if (foto && authData.user) { await unggahFoto(tiketDitemukan.id, authData.user.id, foto); setFoto(null); setLampiran(await ambilLampiran(tiketDitemukan.id)); }
