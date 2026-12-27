@@ -630,6 +630,9 @@ export function buatStyles(colors: Palet) {
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
+    userRowDisabled: {
+      opacity: 0.6,
+    },
     roleOptions: {
       marginLeft: 60,
       marginRight: 16,
