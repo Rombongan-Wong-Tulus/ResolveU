@@ -27,6 +27,8 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   const [pesan, setPesan] = useState("");
   const { session, role } = useAuth();
   const requestIdRef = useRef(0);
+  const mutationVersionRef = useRef(0);
+  const pendingMutationsRef = useRef(0);
   const tiketRef = useRef<Tiket[]>([]);
 
   useEffect(() => {
@@ -36,6 +38,7 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   const muat = async (mode: "awal" | "refresh") => {
     // Setiap permintaan mendapat id baru agar respons lama dapat diabaikan.
     const requestId = ++requestIdRef.current;
+    const version = mutationVersionRef.current;
     if (!session) {
       setTiket([]);
       setError("");
@@ -49,11 +52,15 @@ export function TiketProvider({ children }: { children: ReactNode }) {
     try {
       const data = await ambilTiketSaya();
       if (requestId !== requestIdRef.current) return;
+      // Jangan timpa perubahan lokal yang lebih baru atau mutasi yang masih berjalan.
+      if (version !== mutationVersionRef.current || pendingMutationsRef.current > 0) return;
       setTiket(data);
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
+      if (version !== mutationVersionRef.current || pendingMutationsRef.current > 0) return;
       setError(err instanceof Error ? err.message : "Gagal mengambil tiket.");
     } finally {
+      // Flag selalu dibersihkan oleh permintaan terbaru meski hasil fetch dibuang.
       if (requestId === requestIdRef.current) {
         setLoading(false);
         setRefreshing(false);
@@ -75,36 +82,51 @@ export function TiketProvider({ children }: { children: ReactNode }) {
   }, [session?.user.id, role]);
 
   const tambahTiket = async (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => {
-    const baru = await buatTiketBaru(input);
-    setTiket((saatIni) => [baru, ...saatIni]);
-    return baru;
+    pendingMutationsRef.current += 1;
+    try {
+      const baru = await buatTiketBaru(input);
+      mutationVersionRef.current += 1;
+      setTiket((saatIni) => [baru, ...saatIni]);
+      return baru;
+    } finally {
+      pendingMutationsRef.current -= 1;
+    }
   };
 
   const ubahStatus = async (id: string, expectedStatus: Status, status: Status, adminResponse: string) => {
-    // Simpan hanya tiket yang diubah untuk rollback bila gagal.
-    const sebelumnya = tiketRef.current.find((item) => item.id === id);
-    setTiket((saatIni) => saatIni.map((item) => (item.id === id ? { ...item, status } : item)));
+    pendingMutationsRef.current += 1;
     try {
-      const diperbarui = await ubahStatusTiket(id, expectedStatus, status, adminResponse);
-      setTiket((saatIni) => saatIni.map((item) => (item.id === id ? diperbarui : item)));
-      return diperbarui;
-    } catch (err) {
-      // Ambil ulang tiket dari database agar status terbaru tetap sinkron.
-      let segar: Tiket | null = null;
+      // Simpan hanya tiket yang diubah untuk rollback bila gagal.
+      const sebelumnya = tiketRef.current.find((item) => item.id === id);
+      mutationVersionRef.current += 1;
+      setTiket((saatIni) => saatIni.map((item) => (item.id === id ? { ...item, status } : item)));
       try {
-        segar = await ambilTiketById(id);
-      } catch {
-        segar = null;
+        const diperbarui = await ubahStatusTiket(id, expectedStatus, status, adminResponse);
+        mutationVersionRef.current += 1;
+        setTiket((saatIni) => saatIni.map((item) => (item.id === id ? diperbarui : item)));
+        return diperbarui;
+      } catch (err) {
+        // Ambil ulang tiket dari database agar status terbaru tetap sinkron.
+        let segar: Tiket | null = null;
+        try {
+          segar = await ambilTiketById(id);
+        } catch {
+          segar = null;
+        }
+        if (segar) {
+          const segarTiket = segar;
+          mutationVersionRef.current += 1;
+          setTiket((saatIni) =>
+            saatIni.map((item) => (item.id === id ? segarTiket : item)),
+          );
+        } else if (sebelumnya) {
+          mutationVersionRef.current += 1;
+          setTiket((saatIni) => saatIni.map((item) => (item.id === id ? sebelumnya : item)));
+        }
+        throw err;
       }
-      if (segar) {
-        const segarTiket = segar;
-        setTiket((saatIni) =>
-          saatIni.map((item) => (item.id === id ? segarTiket : item)),
-        );
-      } else if (sebelumnya) {
-        setTiket((saatIni) => saatIni.map((item) => (item.id === id ? sebelumnya : item)));
-      }
-      throw err;
+    } finally {
+      pendingMutationsRef.current -= 1;
     }
   };
 
@@ -112,23 +134,30 @@ export function TiketProvider({ children }: { children: ReactNode }) {
     if (role !== "super_admin") {
       throw new Error("Hanya super admin yang dapat menghapus tiket.");
     }
-    const daftarSebelumnya = tiketRef.current;
-    const posisi = daftarSebelumnya.findIndex((item) => item.id === id);
-    const dihapus = posisi >= 0 ? daftarSebelumnya[posisi] : undefined;
-    setTiket((saatIni) => saatIni.filter((item) => item.id !== id));
+    pendingMutationsRef.current += 1;
     try {
-      await hapusTiket(id);
-    } catch (err) {
-      if (dihapus) {
-        // Kembalikan hanya tiket yang gagal dihapus pada posisi semula.
-        setTiket((saatIni) => {
-          if (saatIni.some((item) => item.id === id)) return saatIni;
-          const next = [...saatIni];
-          next.splice(Math.min(posisi, next.length), 0, dihapus);
-          return next;
-        });
+      const daftarSebelumnya = tiketRef.current;
+      const posisi = daftarSebelumnya.findIndex((item) => item.id === id);
+      const dihapus = posisi >= 0 ? daftarSebelumnya[posisi] : undefined;
+      mutationVersionRef.current += 1;
+      setTiket((saatIni) => saatIni.filter((item) => item.id !== id));
+      try {
+        await hapusTiket(id);
+      } catch (err) {
+        if (dihapus) {
+          // Kembalikan hanya tiket yang gagal dihapus pada posisi semula.
+          mutationVersionRef.current += 1;
+          setTiket((saatIni) => {
+            if (saatIni.some((item) => item.id === id)) return saatIni;
+            const next = [...saatIni];
+            next.splice(Math.min(posisi, next.length), 0, dihapus);
+            return next;
+          });
+        }
+        throw err;
       }
-      throw err;
+    } finally {
+      pendingMutationsRef.current -= 1;
     }
   };
 
