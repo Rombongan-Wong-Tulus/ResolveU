@@ -71,6 +71,7 @@ export default function AppLayout() {
       <Stack.Screen name="pengguna" options={{ title: "Pengguna" }} />
       <Stack.Screen name="notifikasi" options={{ title: "Notifikasi" }} />
       <Stack.Screen name="push" options={{ title: "Push Notification" }} />
+      <Stack.Screen name="referensi" options={{ title: "Contoh Tiket (API)" }} />
     </Stack>
   );
 }

@@ -1,7 +1,7 @@
 import { Redirect, Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
-import { ActivityIndicator, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { useEffect, useRef } from "react";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { TiketProvider } from "../context/TiketContext";
@@ -12,7 +12,7 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
     shouldShowList: true,
-    shouldPlaySound: false,
+    shouldPlaySound: true,
     shouldSetBadge: false,
   }),
 });
@@ -49,13 +49,17 @@ function AuthGuard() {
   const lastProcessedId = useRef<string | null>(null);
 
   useEffect(() => {
-    if (isLoading || !session) return;
+    if (isLoading || !session || Platform.OS === "web") return;
     const navigateFromNotification = (response: Notifications.NotificationResponse) => {
       const id = response.notification.request.identifier;
       if (lastProcessedId.current === id) return;
       lastProcessedId.current = id;
-      const screen = response.notification.request.content.data?.screen;
-      router.push(typeof screen === "string" && screen ? screen as never : "/" as never);
+      const data = response.notification.request.content.data;
+      const screen = data?.screen;
+      const tiketId = data?.tiket_id;
+      if (typeof screen === "string" && screen) router.push(screen as never);
+      else if (typeof tiketId === "string" && tiketId) router.push(`/tiket/${tiketId}` as never);
+      else router.push("/" as never);
     };
     void Notifications.getLastNotificationResponseAsync().then((response) => {
       if (response) navigateFromNotification(response);

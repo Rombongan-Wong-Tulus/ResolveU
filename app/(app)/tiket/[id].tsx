@@ -3,7 +3,7 @@ import * as Notifications from "expo-notifications";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { Image } from "react-native";
-import { ambilFoto, ambilLampiran, pilihFotoGaleri, unggahFoto, type FotoPilihan } from "../../../services/attachmentService";
+import { ambilFoto, ambilLampiran, pilihFotoDokumen, pilihFotoGaleri, unggahFoto, type FotoPilihan } from "../../../services/attachmentService";
 import { ambilTiketById } from "../../../services/tiketSupabase";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -228,7 +228,7 @@ export default function DetailTiket() {
               style={styles.input}
             />
           )}
-          {(role === "admin" || role === "super_admin") && <View style={styles.photoActions}><Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Ambil Foto</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Galeri</Text></Pressable></View>}
+          {(role === "admin" || role === "super_admin") && <View style={styles.photoActions}><Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Ambil Foto</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Galeri</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void pilihFotoDokumen().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>JPG/PNG</Text></Pressable></View>}
           {foto ? <Image source={{ uri: foto.uri }} style={styles.photoImage} /> : null}
           {(role === "admin" || role === "super_admin") && statusSelanjutnya && (
             <Pressable
