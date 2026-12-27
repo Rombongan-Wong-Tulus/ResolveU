@@ -73,6 +73,17 @@ export default function DetailTiket() {
       );
       setPesan("Status tiket diperbarui");
     } catch (err) {
+      // Ambil ulang detail dari database agar status yang tampil sesuai.
+      try {
+        const segar = await ambilTiketById(tiketDitemukan.id);
+        if (segar) {
+          setTiketFallback((current) =>
+            current && current.id === segar.id ? segar : current,
+          );
+        }
+      } catch {
+        // Error utama tetap ditampilkan meski pengambilan ulang gagal.
+      }
       setErrorStatus(err instanceof Error ? err.message : "Status gagal diperbarui.");
     } finally {
       menyimpanRef.current = false;

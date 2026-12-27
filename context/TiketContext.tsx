@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { Status, Tiket } from "../constants/data";
 import { useAuth } from "./AuthContext";
-import { ambilTiketSaya, buatTiketBaru, hapusTiket, ubahStatusTiket } from "../services/tiketSupabase";
+import { ambilTiketById, ambilTiketSaya, buatTiketBaru, hapusTiket, ubahStatusTiket } from "../services/tiketSupabase";
 
 interface TiketContextValue {
   tiket: Tiket[];
@@ -89,7 +89,19 @@ export function TiketProvider({ children }: { children: ReactNode }) {
       setTiket((saatIni) => saatIni.map((item) => (item.id === id ? diperbarui : item)));
       return diperbarui;
     } catch (err) {
-      if (sebelumnya) {
+      // Ambil ulang tiket dari database agar status terbaru tetap sinkron.
+      let segar: Tiket | null = null;
+      try {
+        segar = await ambilTiketById(id);
+      } catch {
+        segar = null;
+      }
+      if (segar) {
+        const segarTiket = segar;
+        setTiket((saatIni) =>
+          saatIni.map((item) => (item.id === id ? segarTiket : item)),
+        );
+      } else if (sebelumnya) {
         setTiket((saatIni) => saatIni.map((item) => (item.id === id ? sebelumnya : item)));
       }
       throw err;
