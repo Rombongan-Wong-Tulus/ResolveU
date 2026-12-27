@@ -359,6 +359,9 @@ export function buatStyles(colors: Palet) {
       minHeight: 96,
       textAlignVertical: "top",
     },
+    inputLocked: {
+      opacity: 0.6,
+    },
     submitButton: {
       height: 48,
       alignItems: "center",
