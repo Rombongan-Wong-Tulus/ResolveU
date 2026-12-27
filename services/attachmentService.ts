@@ -1,6 +1,7 @@
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { Blob } from "expo-blob";
+import { File } from "expo-file-system";
+import { Platform } from "react-native";
 import { supabase } from "./supabase";
 
 export type FotoPilihan = { uri: string; fileName: string; mimeType: string };
@@ -28,20 +29,67 @@ export async function pilihFotoDokumen(): Promise<FotoPilihan | null> {
   return { uri: asset.uri, fileName: asset.name, mimeType: asset.mimeType ?? "image/jpeg" };
 }
 
-// Catatan: unggah memakai Blob dari expo-blob dan perlu diuji pada perangkat fisik.
+async function bacaArrayBuffer(foto: FotoPilihan): Promise<ArrayBuffer> {
+  if (Platform.OS === "web") {
+    const response = await fetch(foto.uri);
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}${response.statusText ? ` ${response.statusText}` : ""}`);
+    }
+    return response.arrayBuffer();
+  }
+  return new File(foto.uri).arrayBuffer();
+}
+
 export async function unggahFoto(tiketId: string, userId: string, foto: FotoPilihan) {
   if (!foto.uri) throw new Error("Lokasi foto tidak tersedia.");
-  const response = await fetch(foto.uri);
-  if (!response.ok) throw new Error("Foto tidak dapat dibaca dari perangkat.");
-  const bytes = await response.arrayBuffer();
-  const blob = new Blob([bytes], { type: foto.mimeType || "image/jpeg" });
+  const contentType = foto.mimeType || "image/jpeg";
+  let bytes: ArrayBuffer;
+  try {
+    bytes = await bacaArrayBuffer(foto);
+  } catch (err) {
+    console.log("foto.uri:", foto.uri);
+    const pesanAsli = err instanceof Error ? err.message : String(err);
+    throw new Error(`Foto tidak dapat dibaca dari perangkat: ${pesanAsli}`);
+  }
+
   const safeName = foto.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
   const path = `${tiketId}/${userId}/${Date.now()}-${safeName}`;
   const storage = supabase.storage.from("ticket-attachments");
-  const upload = await storage.upload(path, blob, { contentType: foto.mimeType || "image/jpeg", upsert: false });
-  if (upload.error) throw new Error(`Foto gagal diunggah: ${upload.error.message}`);
-  const inserted = await supabase.from("ticket_attachments").insert({ tiket_id: tiketId, uploaded_by: userId, file_path: path, file_name: foto.fileName, mime_type: foto.mimeType || "image/jpeg" }).select("*").single();
+
+  let upload;
+  try {
+    upload = await storage.upload(path, bytes, { contentType, upsert: false });
+  } catch (err) {
+    console.log("foto.uri:", foto.uri);
+    const pesanAsli = err instanceof Error ? err.message : String(err);
+    throw new Error(`Foto gagal diunggah: ${pesanAsli}`);
+  }
+  if (upload.error) {
+    console.log("foto.uri:", foto.uri);
+    throw new Error(`Foto gagal diunggah: ${upload.error.message}`);
+  }
+
+  let inserted;
+  try {
+    inserted = await supabase
+      .from("ticket_attachments")
+      .insert({
+        tiket_id: tiketId,
+        uploaded_by: userId,
+        file_path: path,
+        file_name: foto.fileName,
+        mime_type: contentType,
+      })
+      .select("*")
+      .single();
+  } catch (err) {
+    console.log("foto.uri:", foto.uri);
+    await storage.remove([path]);
+    const pesanAsli = err instanceof Error ? err.message : String(err);
+    throw new Error(`Data foto gagal disimpan: ${pesanAsli}`);
+  }
   if (inserted.error) {
+    console.log("foto.uri:", foto.uri);
     await storage.remove([path]);
     throw new Error(`Data foto gagal disimpan: ${inserted.error.message}`);
   }
