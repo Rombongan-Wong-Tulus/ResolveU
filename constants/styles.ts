@@ -149,7 +149,29 @@ export function buatStyles(colors: Palet) {
     },
     photoActions: {
       flexDirection: "row",
-      gap: 8,
+      gap: spacing.xs,
+    },
+    photoAction: {
+      flex: 1,
+      minHeight: 64,
+      gap: spacing.xxs,
+    },
+    detailSection: {
+      padding: spacing.md,
+      marginBottom: spacing.sm,
+      backgroundColor: colors.surface1,
+      borderWidth: 1,
+      borderColor: colors.hairline,
+      borderRadius: radius.lg,
+    },
+    detailSectionTitle: {
+      marginBottom: spacing.sm,
+      color: colors.ink,
+      fontSize: 16,
+      fontWeight: "600",
+    },
+    detailActions: {
+      gap: spacing.sm,
     },
     photoPreview: {
       position: "relative",
@@ -545,7 +567,7 @@ export function buatStyles(colors: Palet) {
       fontSize: 14,
     },
     deskripsiBlock: {
-      marginTop: 12,
+      marginTop: spacing.sm,
     },
     buttonColumn: {
       marginTop: 16,
