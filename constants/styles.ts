@@ -1,6 +1,22 @@
 import { StyleSheet } from "react-native";
 import { Status } from "./data";
 
+export const spacing = {
+  xxs: 4,
+  xs: 8,
+  sm: 12,
+  md: 16,
+  lg: 24,
+  xl: 32,
+  xxl: 48,
+} as const;
+
+export const radius = {
+  md: 8,
+  lg: 12,
+  pill: 9999,
+} as const;
+
 // Palet gelap: acuan warna dari DESIGN.md.
 export const colorsDark = {
   canvas: "#010102",
@@ -47,7 +63,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.canvas,
     },
     container: {
-      padding: 20,
+      padding: spacing.md,
     },
     header: {
       marginBottom: 24,
@@ -69,7 +85,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface2,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 9999,
+      borderRadius: radius.pill,
     },
     profileTextBlock: {
       flex: 1,
@@ -92,13 +108,13 @@ export function buatStyles(colors: Palet) {
       fontWeight: "400",
     },
     userName: {
-      marginTop: 2,
+      marginTop: spacing.xxs,
       color: colors.ink,
       fontSize: 14,
       fontWeight: "500",
     },
     roleLabel: {
-      marginTop: 2,
+      marginTop: spacing.xxs,
       color: colors.inkMuted,
       fontSize: 12,
       fontWeight: "500",
@@ -109,7 +125,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 12,
+      borderRadius: radius.lg,
     },
     formTitle: {
       marginBottom: 12,
@@ -124,7 +140,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
       color: colors.ink,
       fontSize: 16,
     },
@@ -142,7 +158,7 @@ export function buatStyles(colors: Palet) {
     photoImage: {
       width: "100%",
       height: 180,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     photoGallery: {
       gap: 8,
@@ -157,7 +173,7 @@ export function buatStyles(colors: Palet) {
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: colors.surface1,
-      borderRadius: 9999,
+      borderRadius: radius.pill,
     },
     categoryField: {
       marginBottom: 12,
@@ -169,7 +185,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     dropdownLabelRow: {
       flex: 1,
@@ -191,7 +207,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
       overflow: "hidden",
     },
     userRoleRow: {
@@ -208,7 +224,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     categoryOption: {
       minHeight: 44,
@@ -238,7 +254,7 @@ export function buatStyles(colors: Palet) {
       justifyContent: "center",
       padding: 14,
       backgroundColor: colors.primary,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     dashboardSubmitButton: {
       marginTop: 16,
@@ -249,7 +265,7 @@ export function buatStyles(colors: Palet) {
       marginTop: 0,
       marginBottom: 0,
       color: colors.ink,
-      fontSize: 18,
+      fontSize: 16,
       fontWeight: "600",
     },
     buttonContent: {
@@ -285,11 +301,11 @@ export function buatStyles(colors: Palet) {
     },
     pageTitle: {
       color: colors.ink,
-      fontSize: 20,
+      fontSize: 22,
       fontWeight: "600",
     },
     pageSubtitle: {
-      marginTop: 2,
+      marginTop: spacing.xxs,
       color: colors.inkSubtle,
       fontSize: 14,
     },
@@ -297,13 +313,13 @@ export function buatStyles(colors: Palet) {
       marginTop: 0,
       marginBottom: 4,
       color: colors.ink,
-      fontSize: 18,
+      fontSize: 16,
       fontWeight: "600",
     },
     listTitle: {
       marginBottom: 12,
       color: colors.ink,
-      fontSize: 18,
+      fontSize: 16,
       fontWeight: "600",
     },
     ticketCard: {
@@ -312,7 +328,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 12,
+      borderRadius: radius.lg,
     },
     ticketHeader: {
       flexDirection: "row",
@@ -330,7 +346,7 @@ export function buatStyles(colors: Palet) {
     statusBadge: {
       paddingHorizontal: 10,
       paddingVertical: 5,
-      borderRadius: 9999,
+      borderRadius: radius.pill,
     },
     statusText: {
       color: colors.onPrimary,
@@ -354,7 +370,7 @@ export function buatStyles(colors: Palet) {
     errorText: {
       marginBottom: 10,
       color: colors.open,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: "500",
     },
     loadingText: {
@@ -374,7 +390,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     filterDropdownText: {
       flex: 1,
@@ -386,7 +402,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface2,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
       overflow: "hidden",
     },
     filterDropdownOption: {
@@ -427,7 +443,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.canvas,
       borderWidth: 1,
       borderColor: colors.canvas,
-      borderRadius: 9999,
+      borderRadius: radius.pill,
     },
     filterOptionActive: {
       backgroundColor: colors.surface2,
@@ -456,7 +472,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     statusSummaryIcon: {
       width: 28,
@@ -472,7 +488,7 @@ export function buatStyles(colors: Palet) {
       textAlign: "center",
     },
     statusSummaryValue: {
-      marginTop: 2,
+      marginTop: spacing.xxs,
       color: colors.ink,
       fontSize: 24,
       fontWeight: "600",
@@ -485,7 +501,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     menuDropdown: {
       minHeight: 48,
@@ -496,7 +512,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     menuOption: {
       minHeight: 44,
@@ -506,7 +522,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface2,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     menuOptionContent: {
       flexDirection: "row",
@@ -537,7 +553,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     secondaryText: {
       color: colors.ink,
@@ -571,7 +587,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 12,
+      borderRadius: radius.lg,
     },
     authBrand: {
       alignItems: "center",
@@ -651,17 +667,17 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface2,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 9999,
+      borderRadius: radius.pill,
     },
     headerProfileName: {
       color: colors.ink,
-      fontSize: 13,
+      fontSize: 14,
       fontWeight: "600",
     },
     headerProfileRole: {
       marginTop: 1,
       color: colors.inkSubtle,
-      fontSize: 11,
+      fontSize: 12,
     },
     themeButton: {
       width: 44,
@@ -672,7 +688,7 @@ export function buatStyles(colors: Palet) {
       paddingVertical: 0,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     notificationItem: {
       padding: 14,
@@ -680,7 +696,7 @@ export function buatStyles(colors: Palet) {
       backgroundColor: colors.surface1,
       borderWidth: 1,
       borderColor: colors.hairline,
-      borderRadius: 8,
+      borderRadius: radius.md,
     },
     notificationUnread: {
       borderColor: colors.primary,
