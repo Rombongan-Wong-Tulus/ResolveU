@@ -14,11 +14,11 @@ security definer
 set search_path = public
 as $$
 declare
-  current_role text;
+  peran_pengguna text;
   updated_ticket public.tiket;
 begin
-  current_role := public.user_role();
-  if current_role is null or current_role not in ('admin', 'super_admin') then
+  peran_pengguna := public.user_role();
+  if peran_pengguna is null or peran_pengguna not in ('admin', 'super_admin') then
     raise exception 'Hanya admin yang dapat menangani tiket';
   end if;
 
