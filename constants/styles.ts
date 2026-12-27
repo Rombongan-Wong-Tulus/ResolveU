@@ -392,8 +392,10 @@ export function buatStyles(colors: Palet) {
       marginBottom: spacing.xs,
     },
     emptyText: {
+      marginVertical: spacing.sm,
       color: colors.inkSubtle,
       fontSize: 14,
+      textAlign: "center",
     },
     errorText: {
       marginBottom: spacing.xs,
