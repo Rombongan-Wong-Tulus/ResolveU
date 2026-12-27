@@ -52,8 +52,6 @@ revoke all on function public.update_ticket_handling(uuid, text, text, text) fro
 revoke all on function public.update_ticket_handling(uuid, text, text, text) from anon;
 grant execute on function public.update_ticket_handling(uuid, text, text, text) to authenticated;
 
-revoke all on function public.update_ticket_handling(uuid, text, text) from public;
-revoke all on function public.update_ticket_handling(uuid, text, text) from anon;
 drop function if exists public.update_ticket_handling(uuid, text, text);
 
 -- Pengunggah hanya boleh menghapus file di folder user-nya sendiri.
