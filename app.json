@@ -4,8 +4,11 @@
     "slug": "resolveu",
     "scheme": "resolveu",
     "userInterfaceStyle": "automatic",
+    "icon": "./image/ResolveU-Logo.png",
     "android": {
       "package": "com.resolveu.app",
+      "icon": "./image/ResolveU-Logo.png",
+      "adaptiveIcon": { "foregroundImage": "./image/adaptive-icon.png", "backgroundColor": "#010102" },
       "googleServicesFile": "./google-services.json"
     },
     "plugins": [

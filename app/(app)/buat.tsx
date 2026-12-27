@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { ActivityIndicator, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
 import type { FotoPilihan } from "../../services/attachmentService";
-import { ambilFoto, pilihFotoGaleri, unggahFoto } from "../../services/attachmentService";
+import { ambilFoto, pilihFotoGaleri, pilihFotoDokumen, unggahFoto } from "../../services/attachmentService";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -100,6 +100,7 @@ function FormTiketView({
         <View style={styles.photoActions}>
           <Pressable accessibilityRole="button" onPress={() => void ambilFoto().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Kamera gagal dibuka."))} style={styles.secondaryButton}><View style={styles.buttonContent}><MaterialCommunityIcons name="camera-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Ambil Foto</Text></View></Pressable>
           <Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Galeri gagal dibuka."))} style={styles.secondaryButton}><View style={styles.buttonContent}><MaterialCommunityIcons name="image-multiple-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Galeri</Text></View></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => void pilihFotoDokumen().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Dokumen gagal dibuka."))} style={styles.secondaryButton}><Text style={styles.secondaryText}>JPG/PNG</Text></Pressable>
         </View>
         {foto ? <View style={styles.photoPreview}><Image source={{ uri: foto.uri }} style={styles.photoImage} /><Pressable accessibilityRole="button" accessibilityLabel="Hapus foto" onPress={() => onFoto(null)} style={styles.photoRemove}><MaterialCommunityIcons name="close" size={18} color={colors.ink} /></Pressable></View> : null}
       </View>

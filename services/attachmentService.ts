@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import * as DocumentPicker from "expo-document-picker";
 import { Blob } from "expo-blob";
 import { supabase } from "./supabase";
 
@@ -19,6 +20,13 @@ async function pilih(source: "camera" | "gallery"): Promise<FotoPilihan | null> 
 
 export const ambilFoto = () => pilih("camera");
 export const pilihFotoGaleri = () => pilih("gallery");
+
+export async function pilihFotoDokumen(): Promise<FotoPilihan | null> {
+  const result = await DocumentPicker.getDocumentAsync({ type: ["image/jpeg", "image/png"], copyToCacheDirectory: true });
+  if (result.canceled || !result.assets[0]) return null;
+  const asset = result.assets[0];
+  return { uri: asset.uri, fileName: asset.name, mimeType: asset.mimeType ?? "image/jpeg" };
+}
 
 export async function unggahFoto(tiketId: string, userId: string, foto: FotoPilihan) {
   if (!foto.uri) throw new Error("Lokasi foto tidak tersedia.");

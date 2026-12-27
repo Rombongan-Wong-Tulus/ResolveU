@@ -167,6 +167,9 @@ export default function Index() {
                 <Text style={styles.submitText}>Buat Tiket</Text>
               </View>
             </Pressable>
+            <Pressable accessibilityRole="button" onPress={() => router.push("/referensi")} style={styles.secondaryButton}>
+              <Text style={styles.secondaryText}>Contoh Tiket (API)</Text>
+            </Pressable>
             <View style={styles.ticketSectionHeading}>
               <MaterialCommunityIcons name="ticket-outline" size={20} color={colors.inkMuted} />
               <Text style={styles.dashboardListTitle}>Daftar Tiket</Text>
