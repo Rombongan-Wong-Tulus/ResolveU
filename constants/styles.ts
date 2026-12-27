@@ -717,6 +717,11 @@ export function buatStyles(colors: Palet) {
       padding: 24,
       backgroundColor: colors.canvas,
     },
+    authErrorActions: {
+      width: "100%",
+      maxWidth: 320,
+      gap: 12,
+    },
   });
 }
 

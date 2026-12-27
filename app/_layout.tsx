@@ -1,7 +1,7 @@
 import { Redirect, Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
-import { ActivityIndicator, Platform, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { useEffect, useRef } from "react";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { TiketProvider } from "../context/TiketContext";
@@ -20,7 +20,7 @@ Notifications.setNotificationHandler({
 // Komponen dalam: butuh useTema() sehingga berada di dalam ThemeProvider.
 function AuthGuard() {
   const segments = useSegments();
-  const { isLoading, session, error } = useAuth();
+  const { isLoading, session, error, cobaUlangProfil, signOut } = useAuth();
   const { styles, colors } = useTema();
 
   const lastProcessedId = useRef<string | null>(null);
@@ -61,7 +61,23 @@ function AuthGuard() {
   if (error) {
     return (
       <View style={styles.authErrorContainer}>
-        <Text style={styles.errorText}>{error}</Text>
+        <Text style={styles.errorMessageText}>{error}</Text>
+        <View style={styles.authErrorActions}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void cobaUlangProfil()}
+            style={styles.submitButton}
+          >
+            <Text style={styles.submitText}>Coba lagi</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void signOut()}
+            style={styles.secondaryButton}
+          >
+            <Text style={styles.secondaryText}>Keluar</Text>
+          </Pressable>
+        </View>
       </View>
     );
   }
