@@ -36,6 +36,7 @@ export function keTiket(row: TiketRow): Tiket {
     status: row.status,
     adminResponse: row.admin_response,
     handledAt: row.handled_at,
+    createdAt: row.created_at,
   };
 }
 

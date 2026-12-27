@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useTema } from "../../context/ThemeContext";
 import { ambilNotifikasi, tandaiNotifikasi, type AppNotification } from "../../services/notificationService";
+import { waktuRelatif } from "../../utils/waktu";
 
 export default function Notifikasi() {
   const { styles, colors } = useTema();
@@ -36,24 +37,36 @@ export default function Notifikasi() {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
       <FlatList
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.listContent}
         data={items}
         refreshing={loading}
         onRefresh={() => void muat()}
         keyExtractor={(item) => item.id}
         ListEmptyComponent={
           <View style={styles.centeredContainer}>
-            <MaterialCommunityIcons name={error ? "alert-circle-outline" : "bell-outline"} size={24} color={error ? colors.open : colors.inkSubtle} />
+            <MaterialCommunityIcons name={error ? "alert-circle-outline" : "bell-outline"} size={28} color={error ? colors.open : colors.inkSubtle} />
             <Text style={error ? styles.errorText : styles.emptyText}>{error || (loading ? "Memuat notifikasi..." : "Belum ada notifikasi.")}</Text>
           </View>
         }
         renderItem={({ item }) => (
-          <Pressable style={[styles.notificationItem, !item.is_read && styles.notificationUnread]} onPress={() => bukaNotifikasi(item)}>
-            <Text style={styles.notificationTitle}>{item.title}</Text>
-            <Text style={styles.notificationBody}>{item.body}</Text>
-            <Text style={styles.notificationDate}>{new Date(item.created_at).toLocaleString()}</Text>
+          <Pressable style={styles.notificationRow} onPress={() => bukaNotifikasi(item)}>
+            <View style={styles.avatarWrap}>
+              <View style={styles.avatar}>
+                <MaterialCommunityIcons
+                  name={item.type === "ticket_created" ? "ticket-outline" : "progress-clock"}
+                  size={22}
+                  color={colors.ink}
+                />
+              </View>
+              {!item.is_read && <View style={styles.unreadDot} />}
+            </View>
+            <View style={styles.notificationContent}>
+              <Text style={styles.rowTitle} numberOfLines={1}>{item.title}</Text>
+              <Text style={styles.notificationBody} numberOfLines={1}>{item.body}</Text>
+            </View>
+            <Text style={styles.notificationTime}>{waktuRelatif(item.created_at)}</Text>
           </Pressable>
         )}
       />

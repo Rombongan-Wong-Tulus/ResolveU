@@ -1,7 +1,7 @@
 import { Redirect, Stack, router, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as Notifications from "expo-notifications";
-import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Text, View } from "react-native";
 import { useEffect, useRef } from "react";
 import { AuthProvider, useAuth } from "../context/AuthContext";
 import { TiketProvider } from "../context/TiketContext";
@@ -17,34 +17,11 @@ Notifications.setNotificationHandler({
   }),
 });
 
-// Tombol kecil di header untuk berpindah tema terang/gelap.
-function TombolKeluar() {
-  const { signOut } = useAuth();
-  const { styles } = useTema();
-  return <Pressable accessibilityRole="button" onPress={signOut} style={styles.themeButton}><Text style={styles.themeButtonText}>Keluar</Text></Pressable>;
-}
-
-function TombolTema() {
-  const { darkMode, toggleTema, styles } = useTema();
-
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={toggleTema}
-      style={styles.themeButton}
-    >
-      <Text style={styles.themeButtonText}>
-        {darkMode ? "Mode Terang" : "Mode Gelap"}
-      </Text>
-    </Pressable>
-  );
-}
-
 // Komponen dalam: butuh useTema() sehingga berada di dalam ThemeProvider.
 function AuthGuard() {
   const segments = useSegments();
   const { isLoading, session, error } = useAuth();
-  const { styles } = useTema();
+  const { styles, colors } = useTema();
 
   const lastProcessedId = useRef<string | null>(null);
 
@@ -76,7 +53,7 @@ function AuthGuard() {
   if (isLoading) {
     return (
       <View style={styles.authLoadingContainer}>
-        <ActivityIndicator />
+        <ActivityIndicator color={colors.primary} />
       </View>
     );
   }

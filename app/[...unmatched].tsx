@@ -22,7 +22,7 @@ export default function HalamanTidakDitemukan() {
   return (
     <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
       <View style={styles.centeredContainer}>
-        <Text style={styles.title}>Halaman tidak ditemukan</Text>
+        <Text style={styles.pageTitle}>Halaman tidak ditemukan</Text>
         <Text style={styles.emptyText}>Path yang diminta: {path}</Text>
         <Pressable
           accessibilityRole="button"

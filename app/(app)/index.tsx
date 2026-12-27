@@ -1,15 +1,16 @@
-import { useEffect, useMemo } from "react";
-import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { useEffect, useMemo, useState } from "react";
+import { FlatList, Image, Modal, Pressable, RefreshControl, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { isStatus, STATUS, Status, Tiket } from "../../constants/data";
+import { IKON_KATEGORI, isStatus, STATUS, Status, Tiket } from "../../constants/data";
 import { useTiket } from "../../context/TiketContext";
 import { useTema } from "../../context/ThemeContext";
 import { STATUS_COLORS } from "../../constants/styles";
 import { Loading } from "../../components/Loading";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { useAuth } from "../../context/AuthContext";
+import { waktuRelatif } from "../../utils/waktu";
 
 const OPSI_FILTER = ["Semua", ...STATUS] as const;
 type FilterStatus = (typeof OPSI_FILTER)[number];
@@ -23,38 +24,37 @@ function labelRole(role: "user" | "admin" | "super_admin" | null) {
 function KartuTiket({ item }: { item: Tiket }) {
   const router = useRouter();
   const { styles, colors } = useTema();
+  const waktu = waktuRelatif(item.createdAt);
 
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/tiket/${item.id}`)} style={styles.ticketCard}>
-      <View style={styles.ticketHeader}>
-        <Text style={styles.ticketName} numberOfLines={1}>{item.nama}</Text>
-        <View style={[styles.statusBadge, { backgroundColor: STATUS_COLORS[item.status] }]}>
-          <Text style={styles.statusText}>{item.status}</Text>
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/tiket/${item.id}`)} style={styles.ticketRow}>
+      <View style={styles.avatarWrap}>
+        <View style={styles.avatar}>
+          <MaterialCommunityIcons name={IKON_KATEGORI[item.kategori]} size={22} color={colors.ink} />
         </View>
+        <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[item.status] }]} />
       </View>
-      <View style={styles.ticketInfoRow}>
-        <MaterialCommunityIcons name="map-marker-outline" size={16} color={colors.inkSubtle} />
-        <Text style={styles.ticketDetail}>{item.ruangan}</Text>
+      <View style={styles.rowContent}>
+        <Text style={styles.rowTitle} numberOfLines={1}>{item.nama}</Text>
+        <Text style={styles.rowSubtitle} numberOfLines={1}>
+          {waktu ? `${item.ruangan} · ${waktu}` : item.ruangan}
+        </Text>
       </View>
-      <View style={styles.ticketInfoRow}>
-        <MaterialCommunityIcons name="tag-outline" size={16} color={colors.inkSubtle} />
-        <Text style={styles.ticketDetail}>{item.kategori}</Text>
-      </View>
-      <Text style={styles.ticketDescription} numberOfLines={2}>{item.deskripsi}</Text>
+      <Text style={styles.rowMeta}>{item.status}</Text>
     </Pressable>
   );
 }
 
 export default function Index() {
   const router = useRouter();
-  const { styles, colors, darkMode } = useTema();
+  const { styles, colors, darkMode, toggleTema } = useTema();
+  const [menuTerbuka, setMenuTerbuka] = useState(false);
 
   // Hook membaca filter status dari query param, misal /?status=Open.
   const { status } = useLocalSearchParams<{ status?: string }>();
   const { tiket, loading, error, muatUlang, pesan, setPesan } = useTiket();
-  const { user, role } = useAuth();
+  const { user, role, signOut } = useAuth();
   const namaPengguna = user?.user_metadata?.nama || user?.email || "Pengguna";
-
 
   // Hook menghilangkan notifikasi setelah 2,5 detik dan membatalkan timer saat pesan berubah.
   useEffect(() => {
@@ -87,10 +87,37 @@ export default function Index() {
     router.setParams({ status: pilihan === "Semua" ? undefined : pilihan });
   };
 
+  const tutupMenu = () => setMenuTerbuka(false);
+
+  const bukaHalaman = (path: "/pengguna" | "/push" | "/referensi") => {
+    tutupMenu();
+    router.push(path);
+  };
+
+  const keluar = () => {
+    tutupMenu();
+    void signOut();
+  };
+
+  const renderTab = (pilihan: FilterStatus) => {
+    const aktif = filterAktif === pilihan;
+    const jumlah = pilihan === "Semua" ? tiket.length : jumlahPerStatus[pilihan];
+    return (
+      <Pressable
+        key={pilihan}
+        accessibilityRole="button"
+        onPress={() => pilihFilter(pilihan)}
+        style={[styles.tabButton, aktif && styles.tabButtonActive]}
+      >
+        <Text style={[styles.tabText, aktif && styles.tabTextActive]}>{pilihan} {jumlah}</Text>
+      </Pressable>
+    );
+  };
+
   // Tampilkan indikator saat data tiket sedang dimuat dari API.
   if (loading) {
     return (
-      <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
+      <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
         <Loading />
       </SafeAreaView>
     );
@@ -99,82 +126,80 @@ export default function Index() {
   // Tampilkan pesan error dan tombol coba lagi jika gagal memuat tiket.
   if (error) {
     return (
-      <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
+      <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
         <ErrorMessage pesan={error} onCoba={muatUlang} />
       </SafeAreaView>
     );
   }
 
   return (
-    <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
+    <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
+      <View style={styles.homeHeader}>
+        <View style={styles.brandRow}>
+          <Image source={require("../../image/ResolveU-Logo.png")} style={styles.headerLogo} resizeMode="contain" />
+          <Image
+            source={darkMode ? require("../../image/ResolveU-Text-Dark.png") : require("../../image/ResolveU-Text-Light.png")}
+            style={styles.headerWordmark}
+            resizeMode="contain"
+          />
+        </View>
+        <View style={styles.homeHeaderActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Buka notifikasi"
+            onPress={() => router.push("/notifikasi")}
+            style={styles.iconButton}
+          >
+            <MaterialCommunityIcons name="bell-outline" size={26} color={colors.ink} />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Buka menu"
+            onPress={() => setMenuTerbuka(true)}
+            style={styles.iconButton}
+          >
+            <MaterialCommunityIcons name="menu" size={26} color={colors.ink} />
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.composer}>
+        <View style={styles.composerAvatar}>
+          <MaterialCommunityIcons name="account" size={22} color={colors.ink} />
+        </View>
+        <Pressable accessibilityRole="button" onPress={() => router.push("/buat")} style={styles.composerPill}>
+          <Text style={styles.composerPlaceholder} numberOfLines={1}>Ada kendala apa hari ini?</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Buat tiket dengan foto"
+          onPress={() => router.push("/buat")}
+          style={styles.iconButton}
+        >
+          <MaterialCommunityIcons name="camera-outline" size={26} color={colors.ink} />
+        </Pressable>
+      </View>
+
       <FlatList
         style={styles.safeArea}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.listContent}
         data={tiketTersaring}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={muatUlang} />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={muatUlang} tintColor={colors.inkSubtle} />}
         ListHeaderComponent={
           <View>
-            <View style={[styles.header, styles.dashboardHeader]}>
-              {role === "super_admin" && (
-                <Pressable accessibilityRole="button" onPress={() => router.push("/pengguna")} style={styles.menuOption}>
-                  <View style={styles.menuOptionContent}>
-                    <MaterialCommunityIcons name="account-group-outline" size={20} color={colors.inkMuted} />
-                    <Text style={styles.menuOptionText}>Kelola pengguna</Text>
-                  </View>
-                </Pressable>
-              )}
-            </View>
             {pesan.length > 0 && (
               <View style={styles.notificationBanner}>
                 <Text style={styles.notificationText}>{pesan}</Text>
               </View>
             )}
-            <View style={styles.statusSummaryRow}>
-              <Pressable accessibilityRole="button" onPress={() => pilihFilter("Open")} style={styles.statusSummaryCard}>
-                <MaterialCommunityIcons name="alert-circle-outline" size={20} color={colors.open} />
-                <Text style={styles.statusSummaryLabel}>Open</Text>
-                <Text style={styles.statusSummaryValue}>{jumlahPerStatus.Open}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => pilihFilter("Proses")} style={styles.statusSummaryCard}>
-                <MaterialCommunityIcons name="progress-clock" size={20} color={colors.proses} />
-                <Text style={styles.statusSummaryLabel}>Proses</Text>
-                <Text style={styles.statusSummaryValue}>{jumlahPerStatus.Proses}</Text>
-              </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => pilihFilter("Selesai")} style={styles.statusSummaryCard}>
-                <MaterialCommunityIcons name="check-circle-outline" size={20} color={colors.selesai} />
-                <Text style={styles.statusSummaryLabel}>Selesai</Text>
-                <Text style={styles.statusSummaryValue}>{jumlahPerStatus.Selesai}</Text>
-              </Pressable>
+            <View style={styles.tabsRow}>
+              {renderTab("Semua")}
+              {renderTab("Open")}
+              {renderTab("Proses")}
+              {renderTab("Selesai")}
             </View>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/buat")} style={styles.submitButton}>
-              <View style={styles.buttonContent}>
-                <MaterialCommunityIcons name="plus-circle-outline" size={20} color={colors.onPrimary} />
-                <Text style={styles.submitText}>Buat Tiket</Text>
-              </View>
-            </Pressable>
-            <View style={styles.ticketSectionHeading}>
-              <MaterialCommunityIcons name="ticket-outline" size={20} color={colors.inkMuted} />
-              <Text style={styles.dashboardListTitle}>Daftar Tiket</Text>
-            </View>
-            <View style={styles.filterContent}>
-              <FlatList
-                horizontal
-                data={OPSI_FILTER}
-                keyExtractor={(item) => item}
-                showsHorizontalScrollIndicator={false}
-                renderItem={({ item }) => (
-                  <Pressable accessibilityRole="button" onPress={() => pilihFilter(item)} style={[styles.filterOption, filterAktif === item && styles.filterOptionActive]}>
-                    <Text style={[styles.filterOptionText, filterAktif === item && styles.filterOptionTextActive]}>{item}</Text>
-                  </Pressable>
-                )}
-              />
-            </View>
-            <Pressable accessibilityRole="button" onPress={() => router.push("/referensi")} style={styles.secondaryButton}>
-              <Text style={styles.secondaryText}>Contoh Tiket (API)</Text>
-            </Pressable>
-
           </View>
         }
         ListEmptyComponent={
@@ -182,6 +207,48 @@ export default function Index() {
         }
         renderItem={({ item }) => <KartuTiket item={item} />}
       />
+
+      <Modal visible={menuTerbuka} transparent animationType="none" onRequestClose={tutupMenu}>
+        <View style={styles.modalRoot}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Tutup menu" onPress={tutupMenu} style={styles.modalBackdrop} />
+          <SafeAreaView edges={["top"]} pointerEvents="box-none" style={styles.modalLayer}>
+            <View style={styles.menuPanel}>
+              <View style={styles.menuProfile}>
+                <View style={styles.menuProfileAvatar}>
+                  <MaterialCommunityIcons name="account" size={20} color={colors.ink} />
+                </View>
+                <View style={styles.menuProfileText}>
+                  <Text style={styles.menuName} numberOfLines={1}>{namaPengguna}</Text>
+                  <Text style={styles.menuRole}>{labelRole(role)}</Text>
+                </View>
+              </View>
+              <View style={styles.menuDivider} />
+              {role === "super_admin" && (
+                <Pressable accessibilityRole="button" onPress={() => bukaHalaman("/pengguna")} style={styles.menuItem}>
+                  <MaterialCommunityIcons name="account-group-outline" size={22} color={colors.ink} />
+                  <Text style={styles.menuItemText}>Kelola pengguna</Text>
+                </Pressable>
+              )}
+              <Pressable accessibilityRole="button" onPress={() => bukaHalaman("/push")} style={styles.menuItem}>
+                <MaterialCommunityIcons name="cellphone-message" size={22} color={colors.ink} />
+                <Text style={styles.menuItemText}>Push notification</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => bukaHalaman("/referensi")} style={styles.menuItem}>
+                <MaterialCommunityIcons name="database-outline" size={22} color={colors.ink} />
+                <Text style={styles.menuItemText}>Contoh tiket (API)</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={toggleTema} style={styles.menuItem}>
+                <MaterialCommunityIcons name={darkMode ? "weather-sunny" : "weather-night"} size={22} color={colors.ink} />
+                <Text style={styles.menuItemText}>{darkMode ? "Mode terang" : "Mode gelap"}</Text>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={keluar} style={styles.menuItem}>
+                <MaterialCommunityIcons name="logout" size={22} color={colors.ink} />
+                <Text style={styles.menuItemText}>Keluar</Text>
+              </Pressable>
+            </View>
+          </SafeAreaView>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

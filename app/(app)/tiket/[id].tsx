@@ -1,13 +1,12 @@
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as Notifications from "expo-notifications";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
-import { Image } from "react-native";
 import { ambilFoto, ambilLampiran, pilihFotoDokumen, pilihFotoGaleri, unggahFoto, type FotoPilihan } from "../../../services/attachmentService";
 import { ambilTiketById } from "../../../services/tiketSupabase";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { statusBerikutnya, type Tiket } from "../../../constants/data";
+import { IKON_KATEGORI, statusBerikutnya, type Tiket } from "../../../constants/data";
 import { useTiket } from "../../../context/TiketContext";
 import { useAuth } from "../../../context/AuthContext";
 import { useTema } from "../../../context/ThemeContext";
@@ -177,47 +176,77 @@ export default function DetailTiket() {
     );
   }
 
+  const bolehTangani = role === "admin" || role === "super_admin";
+
   return (
     <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
       <ScrollView
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.screenContent}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View style={styles.detailSection}>
-          <Text style={styles.detailSectionTitle}>Info Tiket</Text>
-          <View style={styles.ticketHeader}>
-            <Text style={styles.ticketName}>{tiketDitemukan.nama}</Text>
+        <View style={styles.detailHeaderRow}>
+          <View style={styles.avatarWrap}>
+            <View style={styles.avatar}>
+              <MaterialCommunityIcons name={IKON_KATEGORI[tiketDitemukan.kategori]} size={22} color={colors.ink} />
+            </View>
             <View
               style={[
-                styles.statusBadge,
+                styles.statusDot,
                 { backgroundColor: STATUS_COLORS[tiketDitemukan.status] },
               ]}
-            >
-              <Text style={styles.statusText}>{tiketDitemukan.status}</Text>
-            </View>
+            />
           </View>
-          <Text style={styles.ticketDetail}>Ruangan: {tiketDitemukan.ruangan}</Text>
-          <Text style={styles.ticketDetail}>Kategori: {tiketDitemukan.kategori}</Text>
-          <View style={styles.deskripsiBlock}>
-            <Text style={styles.ticketDescription}>{tiketDitemukan.deskripsi}</Text>
+          <View style={styles.detailHeaderText}>
+            <Text style={styles.rowTitle} numberOfLines={1}>{tiketDitemukan.nama}</Text>
+            <Text style={styles.rowSubtitle} numberOfLines={1}>
+              {tiketDitemukan.ruangan} · {tiketDitemukan.kategori}
+            </Text>
           </View>
-          {lampiran.length > 0 && <View style={styles.photoGallery}>{lampiran.map((item) => item.url ? <Image key={item.id} source={{ uri: item.url }} style={styles.photoImage} /> : <Text key={item.id} style={styles.errorText}>{item.error ?? "Foto tidak tersedia."}</Text>)}</View>}
-          {tiketDitemukan.adminResponse && (
-            <View style={styles.deskripsiBlock}>
-              <Text style={styles.ticketDetail}>Respons Admin</Text>
-              <Text style={styles.ticketDescription}>{tiketDitemukan.adminResponse}</Text>
-            </View>
-          )}
+          <Text style={styles.rowMeta}>{tiketDitemukan.status}</Text>
         </View>
-        <View style={styles.buttonColumn}>
-          <Pressable accessibilityRole="button" onPress={() => void ingatkanSaya()} style={styles.submitButton}>
-            <Text style={styles.submitText}>Ingatkan saya</Text>
+
+        <Text style={styles.detailDescription}>{tiketDitemukan.deskripsi}</Text>
+
+        {lampiran.length > 0 && (
+          <View style={styles.attachments}>
+            {lampiran.map((item) => item.url ? (
+              <Image key={item.id} source={{ uri: item.url }} style={styles.photoImage} />
+            ) : (
+              <View key={item.id} style={styles.errorRow}>
+                <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.open} />
+                <Text style={styles.errorText}>{item.error ?? "Foto tidak tersedia."}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {tiketDitemukan.adminResponse && (
+          <>
+            <Text style={styles.detailSubTitle}>Respons Admin</Text>
+            <Text style={styles.detailBody}>{tiketDitemukan.adminResponse}</Text>
+          </>
+        )}
+
+        <View style={styles.reminderRow}>
+          <Pressable accessibilityRole="button" onPress={() => void ingatkanSaya()} style={styles.reminderButton}>
+            <MaterialCommunityIcons name="bell-ring-outline" size={20} color={colors.ink} />
+            <Text style={styles.reminderText}>Ingatkan saya</Text>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => void batalkanPengingat()} disabled={!notificationId} style={[styles.secondaryButton, !notificationId && styles.submitButtonDisabled]}>
-            <Text style={styles.secondaryText}>Batalkan pengingat</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void batalkanPengingat()}
+            disabled={!notificationId}
+            style={[styles.reminderButton, !notificationId && styles.submitButtonDisabled]}
+          >
+            <MaterialCommunityIcons name="bell-off-outline" size={20} color={colors.ink} />
+            <Text style={styles.reminderText}>Batalkan</Text>
           </Pressable>
-          {(role === "admin" || role === "super_admin") && (
+        </View>
+
+        {bolehTangani && (
+          <>
+            <Text style={styles.detailSectionTitle}>Penanganan</Text>
             <TextInput
               multiline
               placeholder="Tulis respons penanganan"
@@ -226,21 +255,26 @@ export default function DetailTiket() {
               accessibilityLabel="Respons admin"
               textAlignVertical="top"
               onChangeText={setResponsAdmin}
-              style={styles.input}
+              style={[styles.input, styles.descriptionInput, styles.fieldSpacing]}
             />
-          )}
-          {(role === "admin" || role === "super_admin") && <View style={styles.photoActions}>
-             <Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={[styles.secondaryButton, styles.photoAction]}><MaterialCommunityIcons name="camera-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Foto</Text></Pressable>
-             <Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={[styles.secondaryButton, styles.photoAction]}><MaterialCommunityIcons name="image-multiple-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Galeri</Text></Pressable>
-             <Pressable accessibilityRole="button" onPress={() => void pilihFotoDokumen().then(setFoto)} style={[styles.secondaryButton, styles.photoAction]}><MaterialCommunityIcons name="file-image-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Berkas</Text></Pressable>
-           </View>}
-          {foto ? <Image source={{ uri: foto.uri }} style={styles.photoImage} /> : null}
-          {(role === "admin" || role === "super_admin") && statusSelanjutnya && (
+            <View style={styles.photoField}>
+              <View style={styles.photoActions}>
+                <Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={styles.photoAction}><MaterialCommunityIcons name="camera-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Foto</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={styles.photoAction}><MaterialCommunityIcons name="image-multiple-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Galeri</Text></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => void pilihFotoDokumen().then(setFoto)} style={styles.photoAction}><MaterialCommunityIcons name="file-image-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Berkas</Text></Pressable>
+              </View>
+              {foto ? <View style={styles.photoPreview}><Image source={{ uri: foto.uri }} style={styles.photoImage} /></View> : null}
+            </View>
+          </>
+        )}
+
+        <View style={styles.detailActions}>
+          {bolehTangani && statusSelanjutnya && (
             <Pressable
               accessibilityRole="button"
               onPress={() => void perbaruiStatus()}
               disabled={menyimpan}
-              style={styles.submitButton}
+              style={[styles.submitButton, menyimpan && styles.submitButtonDisabled]}
             >
               <View style={styles.buttonContent}>
                 <MaterialCommunityIcons name="progress-check" size={20} color={colors.onPrimary} />
@@ -253,26 +287,14 @@ export default function DetailTiket() {
               accessibilityRole="button"
               onPress={() => void hapusTiket()}
               disabled={menyimpan}
-              style={styles.secondaryButton}
+              style={styles.deleteButton}
             >
-              <View style={styles.buttonContent}>
-                <MaterialCommunityIcons name="delete-outline" size={20} color={colors.ink} />
-                <Text style={styles.secondaryText}>Hapus</Text>
-              </View>
+              <MaterialCommunityIcons name="delete-outline" size={20} color={colors.open} />
+              <Text style={styles.deleteText}>Hapus tiket</Text>
             </Pressable>
           )}
-          <Pressable
-            accessibilityRole="button"
-            onPress={kembali}
-            style={styles.secondaryButton}
-          >
-            <View style={styles.buttonContent}>
-              <MaterialCommunityIcons name="arrow-left" size={20} color={colors.ink} />
-              <Text style={styles.secondaryText}>Kembali</Text>
-            </View>
-          </Pressable>
-          {pesanNotif && <Text style={styles.notificationText}>{pesanNotif}</Text>}
         </View>
+        {pesanNotif && <Text style={styles.detailNotice}>{pesanNotif}</Text>}
       </ScrollView>
     </SafeAreaView>
   );
