@@ -354,7 +354,7 @@ export function buatStyles(colors: Palet) {
       fontWeight: "600",
     },
     ticketDetail: {
-      marginBottom: 6,
+      marginBottom: spacing.xs,
       color: colors.inkMuted,
       fontSize: 14,
     },
@@ -363,12 +363,18 @@ export function buatStyles(colors: Palet) {
       fontSize: 16,
       lineHeight: 24,
     },
+    ticketInfoRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: spacing.xs,
+      marginBottom: spacing.xs,
+    },
     emptyText: {
       color: colors.inkSubtle,
       fontSize: 14,
     },
     errorText: {
-      marginBottom: 10,
+      marginBottom: spacing.xs,
       color: colors.open,
       fontSize: 14,
       fontWeight: "500",
@@ -646,8 +652,8 @@ export function buatStyles(colors: Palet) {
     headerActions: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
-      marginRight: 8,
+      gap: spacing.xs,
+      marginRight: spacing.xs,
     },
     headerActionContent: {
       flexDirection: "row",
@@ -657,7 +663,11 @@ export function buatStyles(colors: Palet) {
     headerProfileTitle: {
       flexDirection: "row",
       alignItems: "center",
-      gap: 8,
+      flexShrink: 1,
+      gap: spacing.xs,
+    },
+    headerProfileText: {
+      flexShrink: 1,
     },
     headerProfileAvatar: {
       width: 30,
@@ -675,7 +685,7 @@ export function buatStyles(colors: Palet) {
       fontWeight: "600",
     },
     headerProfileRole: {
-      marginTop: 1,
+      marginTop: spacing.xxs,
       color: colors.inkSubtle,
       fontSize: 12,
     },

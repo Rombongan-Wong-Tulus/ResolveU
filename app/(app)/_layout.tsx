@@ -18,8 +18,8 @@ function HeaderTitle() {
       <View style={styles.headerProfileAvatar}>
         <MaterialCommunityIcons name="account" size={18} color={colors.inkMuted} />
       </View>
-      <View>
-        <Text style={styles.headerProfileName}>Hi! {nama}</Text>
+      <View style={styles.headerProfileText}>
+        <Text style={styles.headerProfileName} numberOfLines={1} ellipsizeMode="tail">Hi! {nama}</Text>
         <Text style={styles.headerProfileRole}>{label}</Text>
       </View>
     </View>
