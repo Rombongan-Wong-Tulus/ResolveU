@@ -184,7 +184,8 @@ export default function DetailTiket() {
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
       >
-        <View style={styles.ticketCard}>
+        <View style={styles.detailSection}>
+          <Text style={styles.detailSectionTitle}>Info Tiket</Text>
           <View style={styles.ticketHeader}>
             <Text style={styles.ticketName}>{tiketDitemukan.nama}</Text>
             <View
@@ -220,7 +221,7 @@ export default function DetailTiket() {
             <TextInput
               multiline
               placeholder="Tulis respons penanganan"
-              placeholderTextColor="#8a8f98"
+              placeholderTextColor={colors.inkSubtle}
               value={responsAdmin}
               accessibilityLabel="Respons admin"
               textAlignVertical="top"
@@ -228,7 +229,11 @@ export default function DetailTiket() {
               style={styles.input}
             />
           )}
-          {(role === "admin" || role === "super_admin") && <View style={styles.photoActions}><Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Ambil Foto</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>Galeri</Text></Pressable><Pressable accessibilityRole="button" onPress={() => void pilihFotoDokumen().then(setFoto)} style={styles.secondaryButton}><Text style={styles.secondaryText}>JPG/PNG</Text></Pressable></View>}
+          {(role === "admin" || role === "super_admin") && <View style={styles.photoActions}>
+             <Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={[styles.secondaryButton, styles.photoAction]}><MaterialCommunityIcons name="camera-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Foto</Text></Pressable>
+             <Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={[styles.secondaryButton, styles.photoAction]}><MaterialCommunityIcons name="image-multiple-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Galeri</Text></Pressable>
+             <Pressable accessibilityRole="button" onPress={() => void pilihFotoDokumen().then(setFoto)} style={[styles.secondaryButton, styles.photoAction]}><MaterialCommunityIcons name="file-image-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Berkas</Text></Pressable>
+           </View>}
           {foto ? <Image source={{ uri: foto.uri }} style={styles.photoImage} /> : null}
           {(role === "admin" || role === "super_admin") && statusSelanjutnya && (
             <Pressable

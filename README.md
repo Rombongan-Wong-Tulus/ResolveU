@@ -1,47 +1,45 @@
 # ResolveU
 
-ResolveU adalah aplikasi **Helpdesk & Ticketing IT Kampus** berbasis Expo, React Native, TypeScript, dan Supabase. Pengguna dapat membuat tiket gangguan IT, sedangkan Admin dan Super Admin dapat menangani tiket sesuai role dan kebijakan RLS.
+ResolveU adalah aplikasi mobile helpdesk dan ticketing IT kampus berbasis Expo, React Native, TypeScript, Expo Router, dan Supabase.
 
-## Stack
+## Teknologi
 
-- Expo SDK 58
-- React Native 0.88
-- TypeScript
+- Expo SDK 58 dan React Native
 - Expo Router
-- Supabase Auth dan Postgres
-- Supabase Row Level Security (RLS)
-- Expo SecureStore untuk sesi native
-- Expo Notifications dan Expo Push Notifications
+- TypeScript
+- Supabase Auth, Postgres, dan Row Level Security (RLS)
+- `expo-secure-store` untuk sesi native
+- Expo Notifications dan Expo Push API
+- `expo-image-picker` dan `expo-document-picker` untuk lampiran JPG/PNG
 
 ## Fitur
 
-- Login dan registrasi melalui Supabase Auth.
-- Sesi native disimpan dengan `expo-secure-store`.
+- Login dan registrasi pengguna.
 - Role `user`, `admin`, dan `super_admin`.
-- User membuat tiket dan melihat tiketnya sendiri.
-- Admin menangani seluruh tiket dan memperbarui status.
-- Super Admin memiliki akses penuh sesuai policy database.
-- Status tiket: `Open`, `Proses`, dan `Selesai`.
-- Detail tiket, respons admin, dan lampiran foto.
+- User membuat tiket dan hanya melihat tiket miliknya.
+- Admin melihat dan menangani seluruh tiket.
+- Super Admin mengelola pengguna dan role.
+- Status tiket `Open`, `Proses`, dan `Selesai`.
+- Detail tiket, respons admin, pengingat, dan lampiran foto JPG/PNG.
 - Riwayat notifikasi in-app.
-- Push notification otomatis:
-  - tiket baru dikirim ke Admin/Super Admin;
-  - respons atau perubahan status dikirim ke pemilik tiket.
-- Push token didaftarkan otomatis setelah login di Android/iOS.
-- Tombol pendaftaran perangkat tetap tersedia sebagai opsi manual/cadangan.
-- Tema terang dan gelap mengikuti perangkat, dengan pilihan untuk mengganti tema.
-- Pull-to-refresh pada daftar tiket.
+- Push notification untuk tiket baru dan perubahan tiket.
+- Contoh pemuatan tiket dari API pada layar `Contoh Tiket (API)`.
+- Tema terang dan gelap.
+- Pull-to-refresh pada daftar data.
 
 ## Prasyarat
 
 - Node.js dan npm.
-- Akun/proyek Supabase.
-- Android development build untuk pengujian push notification.
-- Firebase/FCM dan kredensial EAS yang sudah dikonfigurasi untuk project.
+- Akun dan project Supabase.
+- EAS CLI jika ingin membuat APK:
 
-> Expo Go tidak direkomendasikan untuk push notification Android karena notification channel dan modul native dapat berbeda. Gunakan development build ResolveU.
+```bash
+npm install -g eas-cli
+```
 
-## Menjalankan Project
+Push notification dan `expo-document-picker` membutuhkan development build atau APK. Expo Go tidak memuat native module tambahan tersebut secara penuh.
+
+## Instalasi dan konfigurasi
 
 Install dependency:
 
@@ -49,14 +47,16 @@ Install dependency:
 npm ci
 ```
 
-Buat file `.env` dari `.env.example`:
+Buat `.env` berdasarkan `.env.example` atau konfigurasi lokal yang tersedia:
 
 ```env
 EXPO_PUBLIC_SUPABASE_URL=https://project-ref.supabase.co
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 ```
 
-Jangan memasukkan `SUPABASE_SERVICE_ROLE_KEY` ke aplikasi atau repository.
+Jangan memasukkan `SUPABASE_SERVICE_ROLE_KEY`, service-account Firebase, atau secret lain ke source code, `.env` aplikasi, atau Git. `SUPABASE_SERVICE_ROLE_KEY` hanya boleh berada di environment Supabase Edge Function.
+
+## Menjalankan aplikasi
 
 Jalankan Metro:
 
@@ -64,13 +64,13 @@ Jalankan Metro:
 npx expo start
 ```
 
-Untuk development build:
+Jalankan dengan development client:
 
 ```bash
 npx expo start --dev-client --tunnel
 ```
 
-Perintah lain:
+Perintah platform:
 
 ```bash
 npm run android
@@ -78,83 +78,55 @@ npm run ios
 npm run web
 ```
 
-Web dapat digunakan untuk login dan membuat tiket, tetapi push notification native tidak didaftarkan di web.
+Web dapat dipakai untuk login, pembuatan tiket, dan tampilan umum. Push notification native tidak didaftarkan di web.
 
-## Push Notification
+## Membuat APK
 
-Setelah login pada development build Android/iOS, aplikasi otomatis:
+Profile `preview` menghasilkan APK internal:
 
-1. Meminta izin notifikasi jika diperlukan.
-2. Membuat notification channel Android.
-3. Mengambil Expo Push Token.
-4. Menyimpan token aktif ke tabel `public.push_tokens` berdasarkan user yang sedang login.
+```bash
+eas build --profile preview --platform android
+```
 
-Pendaftaran otomatis tidak berjalan di web. Jika izin pernah ditolak, aktifkan izin notifikasi ResolveU dari pengaturan perangkat. Tombol **Daftarkan Perangkat** di halaman Push Notification dapat digunakan untuk mencoba pendaftaran ulang.
+Jika dependency native baru ditambahkan atau build cache bermasalah:
+
+```bash
+eas build --profile preview --platform android --clear-cache
+```
+
+Setelah memasang APK baru, jalankan Metro dengan development client bila diperlukan.
+
+## Push notification
+
+Setelah login pada development build Android/iOS, aplikasi:
+
+1. meminta izin notifikasi;
+2. membuat channel Android `resolveu-alerts`;
+3. mengambil Expo Push Token;
+4. menyimpan token aktif ke `public.push_tokens`.
+
+Pendaftaran manual tersedia pada layar **Push Notification**. Jika token berubah setelah reinstall atau berganti akun, daftarkan perangkat kembali.
 
 ### Arsitektur push
 
 ```text
 Tiket/respons dibuat
-  → trigger database membuat record public.notifications
+  → trigger database mengisi public.notifications
   → Database Webhook INSERT
   → Edge Function send-push-notification
   → Expo Push API
-  → FCM/Android atau APNs/iOS
+  → FCM/APNs
   → perangkat penerima
 ```
 
-Edge Function menggunakan `SUPABASE_SERVICE_ROLE_KEY` hanya di environment Supabase untuk membaca token aktif. Key tersebut tidak boleh disimpan di client, `.env` aplikasi, atau Git.
+Function `send-push-notification` membaca ulang record dari `public.notifications`, mengambil token aktif recipient dari `public.push_tokens`, lalu mengirim payload dengan:
 
-### Pengujian push
+- `channelId`: `resolveu-alerts`
+- `sound`: `custom_sound.wav`
+- `data.screen`: `/tiket/{id}`
+- `data.tiket_id`: ID tiket
 
-- Login User pada satu perangkat.
-- Login Admin pada development build perangkat lain.
-- Pastikan izin notifikasi diizinkan.
-- Buat tiket sebagai User.
-- Pastikan Admin menerima push.
-- Berikan respons atau ubah status sebagai Admin.
-- Pastikan User menerima push.
-
-Jika token berubah karena reinstall atau berganti akun, buka halaman Push Notification dan daftarkan ulang perangkat.
-
-## Database Supabase
-
-Untuk database baru, jalankan snapshot:
-
-```text
-supabase/schema.sql
-```
-
-Untuk database yang sudah berjalan, jalankan migration sesuai urutan dan hanya sekali:
-
-```text
-supabase/migrations/001_initial_schema.sql
-supabase/migrations/002_roles.sql
-supabase/migrations/003_set_super_admin.sql
-supabase/migrations/004_ticket_handling.sql
-supabase/migrations/005_attachments_notifications.sql
-supabase/migrations/006_*.sql
-supabase/migrations/007_fix_user_ticket_insert.sql
-supabase/migrations/008_push_tokens.sql
-```
-
-Jangan menjalankan `schema.sql` dan seluruh migration pada database yang sama. `supabase/seed_demo.sql` bersifat opsional.
-
-Migration push token membuat tabel `push_tokens`, policy RLS, index, dan constraint token. Edge Function juga membutuhkan privilege berikut:
-
-```sql
-grant usage on schema public to service_role;
-
-grant select, update
-on table public.push_tokens
-to service_role;
-
-grant select
-on table public.notifications
-to service_role;
-```
-
-Database Webhook harus diarahkan ke Edge Function `send-push-notification` dengan konfigurasi:
+Webhook yang digunakan:
 
 ```text
 Table: public.notifications
@@ -163,13 +135,68 @@ Method: POST
 Target: send-push-notification
 ```
 
-## Model Role dan Akses
+Webhook lama ke `notify-new-ticket` tidak boleh aktif bersamaan agar tidak terjadi notifikasi ganda. Function lama tidak perlu dihapus.
 
-- **User**: membuat tiket dan hanya melihat tiket miliknya. Tidak dapat mengubah atau menghapus tiket.
-- **Admin**: melihat dan menangani seluruh tiket, termasuk memperbarui status. Tidak dapat menghapus tiket atau mengubah role.
-- **Super Admin**: akses penuh terhadap tiket dan pengelolaan pengguna sesuai policy yang tersedia.
+### Pengujian push
 
-Semua akses wajib dilindungi oleh RLS. Kontrol UI bukan pengganti policy database. Akun baru selalu mendapat role `user`; role Admin atau Super Admin ditetapkan manual melalui Supabase SQL Editor.
+1. Login User pada satu development build.
+2. Login Admin pada development build lain.
+3. Pastikan izin notifikasi aktif.
+4. Pastikan token aktif tersimpan di `public.push_tokens`.
+5. Buat tiket sebagai User dan cek push Admin.
+6. Ubah status atau beri respons sebagai Admin dan cek push User.
+7. Ketuk notifikasi dan pastikan aplikasi membuka detail tiket.
+8. Periksa log `send-push-notification` jika webhook gagal.
+
+## Database Supabase
+
+Untuk database baru, gunakan snapshot:
+
+```text
+supabase/schema.sql
+```
+
+Untuk database yang sudah berjalan, jalankan migration satu kali secara berurutan:
+
+```text
+supabase/migrations/001_initial_schema.sql
+supabase/migrations/002_roles.sql
+supabase/migrations/003_set_super_admin.sql
+supabase/migrations/004_ticket_handling.sql
+supabase/migrations/005_attachments_notifications.sql
+supabase/migrations/006_fix_attachment_storage.sql
+supabase/migrations/007_fix_user_ticket_insert.sql
+supabase/migrations/008_push_tokens.sql
+```
+
+Jangan menjalankan `schema.sql` dan seluruh migration pada database yang sama. `supabase/seed_demo.sql` bersifat opsional.
+
+Pastikan `service_role` dapat membaca tabel yang digunakan Edge Function:
+
+```sql
+grant usage on schema public to service_role;
+grant select on table public.notifications to service_role;
+grant select on table public.push_tokens to service_role;
+```
+
+Verifikasi:
+
+```sql
+select table_name, privilege_type
+from information_schema.role_table_grants
+where grantee = 'service_role'
+  and table_schema = 'public'
+  and table_name in ('notifications', 'push_tokens')
+  and privilege_type = 'SELECT';
+```
+
+## Role dan akses
+
+- **User**: membuat tiket dan hanya melihat tiket miliknya; tidak dapat mengubah atau menghapus tiket.
+- **Admin**: melihat dan menangani seluruh tiket; tidak dapat menghapus tiket atau mengubah role.
+- **Super Admin**: memiliki akses penuh sesuai policy, termasuk pengelolaan role pengguna.
+
+Semua aturan akses wajib dilindungi RLS. Kontrol UI bukan pengganti policy database. Akun baru selalu memiliki role `user`; role admin ditetapkan manual melalui Supabase SQL Editor.
 
 Contoh menetapkan role:
 
@@ -183,7 +210,7 @@ where id = (
 
 Logout lalu login kembali setelah role diubah.
 
-## Struktur Utama
+## Struktur utama
 
 ```text
 app/
@@ -195,10 +222,11 @@ app/
 │   ├── _layout.tsx
 │   ├── index.tsx
 │   ├── buat.tsx
-│   ├── push.tsx
+│   ├── tiket/[id].tsx
 │   ├── notifikasi.tsx
 │   ├── pengguna.tsx
-│   └── tiket/[id].tsx
+│   ├── push.tsx
+│   └── referensi.tsx
 └── [...unmatched].tsx
 
 components/
@@ -223,26 +251,32 @@ services/
 └── tiketSupabase.ts
 
 supabase/
+├── functions/
+│   ├── notify-new-ticket/
+│   └── send-push-notification/
+├── migrations/
 ├── schema.sql
-├── seed_demo.sql
-└── migrations/
-
-types/
-├── database.ts
-└── roles.ts
+└── seed_demo.sql
 ```
 
-## Aturan Implementasi
+## Aturan implementasi
 
-- Style komponen dibuat melalui `StyleSheet.create()` di `constants/styles.ts`.
+- Style UI dibuat melalui `StyleSheet.create()` di `constants/styles.ts`.
 - Gunakan token desain dari `DESIGN.md`.
 - Daftar data menggunakan `FlatList`, bukan `.map()` untuk rendering daftar.
-- Jangan memasukkan service-role key, Firebase service-account key, atau token rahasia ke source code.
-- RLS database tetap menjadi lapisan keamanan utama.
+- Jangan menyimpan secret atau token privat di repository.
+- RLS tetap menjadi lapisan keamanan utama.
 
 ## Verifikasi
 
+TypeScript:
+
 ```bash
 npx tsc --noEmit
-npx expo export --platform web --output-dir ./dist-check
+```
+
+Export Android:
+
+```bash
+npx expo export --platform android
 ```
