@@ -659,6 +659,14 @@ export function buatStyles(colors: Palet) {
       fontSize: 14,
       fontWeight: "600",
     },
+    pushTokenText: {
+      color: colors.ink,
+      fontSize: 14,
+    },
+    pushTokenPlaceholder: {
+      color: colors.inkSubtle,
+      fontSize: 14,
+    },
     pushStatus: {
       marginTop: 12,
       color: colors.inkSubtle,

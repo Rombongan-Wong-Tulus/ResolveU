@@ -52,7 +52,7 @@ export default function Index() {
 
   // Hook membaca filter status dari query param, misal /?status=Open.
   const { status } = useLocalSearchParams<{ status?: string }>();
-  const { tiket, loading, error, muatUlang, pesan, setPesan } = useTiket();
+  const { tiket, loading, refreshing, error, muatUlang, pesan, setPesan } = useTiket();
   const { user, role, signOut } = useAuth();
   const namaPengguna = user?.user_metadata?.nama || user?.email || "Pengguna";
 
@@ -114,24 +114,6 @@ export default function Index() {
     );
   };
 
-  // Tampilkan indikator saat data tiket sedang dimuat dari API.
-  if (loading) {
-    return (
-      <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
-        <Loading />
-      </SafeAreaView>
-    );
-  }
-
-  // Tampilkan pesan error dan tombol coba lagi jika gagal memuat tiket.
-  if (error) {
-    return (
-      <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
-        <ErrorMessage pesan={error} onCoba={muatUlang} />
-      </SafeAreaView>
-    );
-  }
-
   return (
     <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
       <View style={styles.homeHeader}>
@@ -173,40 +155,46 @@ export default function Index() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Buat tiket dengan foto"
-          onPress={() => router.push("/buat")}
+          onPress={() => router.push({ pathname: "/buat", params: { kamera: "1" } })}
           style={styles.iconButton}
         >
           <MaterialCommunityIcons name="camera-outline" size={26} color={colors.ink} />
         </Pressable>
       </View>
 
-      <FlatList
-        style={styles.safeArea}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.listContent}
-        data={tiketTersaring}
-        keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={muatUlang} tintColor={colors.inkSubtle} />}
-        ListHeaderComponent={
-          <View>
-            {pesan.length > 0 && (
-              <View style={styles.notificationBanner}>
-                <Text style={styles.notificationText}>{pesan}</Text>
+      {loading ? (
+        <Loading />
+      ) : error ? (
+        <ErrorMessage pesan={error} onCoba={muatUlang} />
+      ) : (
+        <FlatList
+          style={styles.safeArea}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.listContent}
+          data={tiketTersaring}
+          keyExtractor={(item) => item.id}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={muatUlang} tintColor={colors.inkSubtle} />}
+          ListHeaderComponent={
+            <View>
+              {pesan.length > 0 && (
+                <View style={styles.notificationBanner}>
+                  <Text style={styles.notificationText}>{pesan}</Text>
+                </View>
+              )}
+              <View style={styles.tabsRow}>
+                {renderTab("Semua")}
+                {renderTab("Open")}
+                {renderTab("Proses")}
+                {renderTab("Selesai")}
               </View>
-            )}
-            <View style={styles.tabsRow}>
-              {renderTab("Semua")}
-              {renderTab("Open")}
-              {renderTab("Proses")}
-              {renderTab("Selesai")}
             </View>
-          </View>
-        }
-        ListEmptyComponent={
-          <Text style={styles.emptyText}>Tidak ada tiket dengan status ini.</Text>
-        }
-        renderItem={({ item }) => <KartuTiket item={item} />}
-      />
+          }
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>Tidak ada tiket dengan status ini.</Text>
+          }
+          renderItem={({ item }) => <KartuTiket item={item} />}
+        />
+      )}
 
       <Modal visible={menuTerbuka} transparent animationType="none" onRequestClose={tutupMenu}>
         <View style={styles.modalRoot}>

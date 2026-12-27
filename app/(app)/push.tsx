@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import * as Clipboard from "expo-clipboard";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -39,17 +39,20 @@ export default function PushNotification() {
       <ScrollView contentContainerStyle={styles.screenContent} keyboardShouldPersistTaps="handled">
         <Text style={styles.pushIntro}>Daftarkan perangkat untuk menerima notifikasi ResolveU.</Text>
         <Text style={styles.pushLabel}>Expo Push Token</Text>
-        <TextInput
-          value={token}
-          placeholder="ExponentPushToken[contoh]"
-          placeholderTextColor={colors.inkSubtle}
-          style={[styles.input, styles.fieldSpacing]}
-          editable={false}
-        />
+        <View style={[styles.input, styles.fieldSpacing]}>
+          <Text
+            selectable={token.length > 0}
+            style={token ? styles.pushTokenText : styles.pushTokenPlaceholder}
+          >
+            {token || "ExponentPushToken[contoh]"}
+          </Text>
+        </View>
         <Pressable
           accessibilityRole="button"
+          accessibilityState={{ disabled: !token }}
           onPress={() => void salin()}
-          style={styles.secondaryButton}
+          disabled={!token}
+          style={[styles.secondaryButton, !token && styles.submitButtonDisabled]}
         >
           <MaterialCommunityIcons name="content-copy" size={20} color={colors.ink} />
           <Text style={styles.secondaryText}>Salin token</Text>
