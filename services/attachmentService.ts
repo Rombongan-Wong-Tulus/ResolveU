@@ -28,6 +28,7 @@ export async function pilihFotoDokumen(): Promise<FotoPilihan | null> {
   return { uri: asset.uri, fileName: asset.name, mimeType: asset.mimeType ?? "image/jpeg" };
 }
 
+// Catatan: unggah memakai Blob dari expo-blob dan perlu diuji pada perangkat fisik.
 export async function unggahFoto(tiketId: string, userId: string, foto: FotoPilihan) {
   if (!foto.uri) throw new Error("Lokasi foto tidak tersedia.");
   const response = await fetch(foto.uri);
