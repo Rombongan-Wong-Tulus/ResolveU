@@ -4,6 +4,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useEffect, useRef, useState } from "react";
 import { ambilFoto, ambilLampiran, pilihFotoDokumen, pilihFotoGaleri, unggahFoto, type FotoPilihan } from "../../../services/attachmentService";
 import { ambilTiketById } from "../../../services/tiketSupabase";
+import { supabase } from "../../../services/supabase";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { IKON_KATEGORI, statusBerikutnya, type Tiket } from "../../../constants/data";
@@ -28,7 +29,12 @@ export default function DetailTiket() {
   const [pesanNotif, setPesanNotif] = useState<string | null>(null);
   const [tiketFallback, setTiketFallback] = useState<Tiket | null>(null);
   const [memuatFallback, setMemuatFallback] = useState(false);
+  const [menyimpanStatus, setMenyimpanStatus] = useState(false);
+  const [mengunggahFoto, setMengunggahFoto] = useState(false);
+  const [errorStatus, setErrorStatus] = useState("");
+  const [errorFoto, setErrorFoto] = useState("");
   const menyimpanRef = useRef(false);
+  const mengunggahRef = useRef(false);
   const tiketDitemukan = tiket.find((item) => item.id === id) ?? tiketFallback;
   useEffect(() => {
     if (!id || tiket.some((item) => item.id === id)) return;
@@ -49,22 +55,80 @@ export default function DetailTiket() {
     else router.replace("/");
   };
 
-  // Status diperbarui bersama notifikasi untuk ditampilkan di daftar.
+  // Status diperbarui terpisah dari unggah foto.
   const perbaruiStatus = async () => {
-    if (!tiketDitemukan || !statusSelanjutnya || menyimpanRef.current) return;
+    if (!tiketDitemukan || !statusSelanjutnya || menyimpanRef.current || mengunggahRef.current) return;
     menyimpanRef.current = true;
+    setMenyimpan(true);
+    setErrorStatus("");
     try {
-      setMenyimpan(true);
-      await ubahStatus(tiketDitemukan.id, tiketDitemukan.status, statusSelanjutnya, responsAdmin);
-      const currentUser = (await import("../../../services/supabase")).supabase.auth.getUser();
-      const { data: authData } = await currentUser;
-      if (foto && authData.user) { await unggahFoto(tiketDitemukan.id, authData.user.id, foto); setFoto(null); setLampiran(await ambilLampiran(tiketDitemukan.id)); }
+      const diperbarui = await ubahStatus(
+        tiketDitemukan.id,
+        tiketDitemukan.status,
+        statusSelanjutnya,
+        responsAdmin,
+      );
+      setTiketFallback((current) =>
+        current && current.id === diperbarui.id ? diperbarui : current,
+      );
       setPesan("Status tiket diperbarui");
     } catch (err) {
-      setPesan(err instanceof Error ? err.message : "Status gagal diperbarui.");
+      setErrorStatus(err instanceof Error ? err.message : "Status gagal diperbarui.");
     } finally {
       menyimpanRef.current = false;
       setMenyimpan(false);
+    }
+  };
+
+  const pilihFoto = async (sumber: "camera" | "gallery" | "dokumen") => {
+    if (mengunggahRef.current) return;
+    setErrorFoto("");
+    try {
+      const hasil =
+        sumber === "camera"
+          ? await ambilFoto()
+          : sumber === "gallery"
+            ? await pilihFotoGaleri()
+            : await pilihFotoDokumen();
+      // Batal memilih foto tidak mengubah foto yang sudah ada.
+      if (hasil) setFoto(hasil);
+    } catch (err) {
+      const pesan =
+        err instanceof Error
+          ? err.message
+          : sumber === "camera"
+            ? "Kamera gagal dibuka."
+            : sumber === "gallery"
+              ? "Galeri gagal dibuka."
+              : "Berkas gagal dibuka.";
+      setErrorFoto(pesan);
+    }
+  };
+
+  const unggahFotoTertunda = async () => {
+    if (!tiketDitemukan || !foto || mengunggahRef.current) return;
+    mengunggahRef.current = true;
+    setMengunggahFoto(true);
+    setErrorFoto("");
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError) throw new Error(authError.message);
+      if (!authData.user) {
+        throw new Error("Sesi pengguna tidak tersedia. Silakan login kembali.");
+      }
+      await unggahFoto(tiketDitemukan.id, authData.user.id, foto);
+      setFoto(null);
+      try {
+        setLampiran(await ambilLampiran(tiketDitemukan.id));
+      } catch {
+        setErrorFoto("Foto terunggah, tetapi daftar lampiran gagal dimuat ulang.");
+      }
+      setPesan("Foto berhasil diunggah");
+    } catch (err) {
+      setErrorFoto(err instanceof Error ? err.message : "Foto gagal diunggah.");
+    } finally {
+      mengunggahRef.current = false;
+      setMengunggahFoto(false);
     }
   };
 
@@ -125,7 +189,7 @@ export default function DetailTiket() {
   };
 
   const hapusTiket = async () => {
-    if (!tiketDitemukan || menyimpanRef.current) return;
+    if (!tiketDitemukan || menyimpanRef.current || mengunggahRef.current) return;
     menyimpanRef.current = true;
     setMenyimpan(true);
     try {
@@ -259,13 +323,52 @@ export default function DetailTiket() {
             />
             <View style={styles.photoField}>
               <View style={styles.photoActions}>
-                <Pressable accessibilityRole="button" onPress={() => void ambilFoto().then(setFoto)} style={styles.photoAction}><MaterialCommunityIcons name="camera-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Foto</Text></Pressable>
-                <Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then(setFoto)} style={styles.photoAction}><MaterialCommunityIcons name="image-multiple-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Galeri</Text></Pressable>
-                <Pressable accessibilityRole="button" onPress={() => void pilihFotoDokumen().then(setFoto)} style={styles.photoAction}><MaterialCommunityIcons name="file-image-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Berkas</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={mengunggahFoto} onPress={() => void pilihFoto("camera")} style={[styles.photoAction, mengunggahFoto && styles.submitButtonDisabled]}><MaterialCommunityIcons name="camera-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Foto</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={mengunggahFoto} onPress={() => void pilihFoto("gallery")} style={[styles.photoAction, mengunggahFoto && styles.submitButtonDisabled]}><MaterialCommunityIcons name="image-multiple-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Galeri</Text></Pressable>
+                <Pressable accessibilityRole="button" disabled={mengunggahFoto} onPress={() => void pilihFoto("dokumen")} style={[styles.photoAction, mengunggahFoto && styles.submitButtonDisabled]}><MaterialCommunityIcons name="file-image-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Berkas</Text></Pressable>
               </View>
-              {foto ? <View style={styles.photoPreview}><Image source={{ uri: foto.uri }} style={styles.photoImage} /></View> : null}
+              {foto ? (
+                <View style={styles.photoPreview}>
+                  <Image source={{ uri: foto.uri }} style={styles.photoImage} />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Hapus foto terpilih"
+                    disabled={mengunggahFoto}
+                    onPress={() => setFoto(null)}
+                    style={styles.photoRemove}
+                  >
+                    <MaterialCommunityIcons name="close" size={18} color={colors.ink} />
+                  </Pressable>
+                </View>
+              ) : null}
             </View>
+            {errorFoto.length > 0 && (
+              <View style={styles.errorRow}>
+                <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.open} />
+                <Text style={styles.errorText}>{errorFoto}</Text>
+              </View>
+            )}
+            {foto && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void unggahFotoTertunda()}
+                disabled={mengunggahFoto || menyimpan}
+                style={[styles.submitButton, styles.fieldSpacing, (mengunggahFoto || menyimpan) && styles.submitButtonDisabled]}
+              >
+                <View style={styles.buttonContent}>
+                  <MaterialCommunityIcons name="cloud-upload-outline" size={20} color={colors.onPrimary} />
+                  {mengunggahFoto ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.submitText}>Unggah foto</Text>}
+                </View>
+              </Pressable>
+            )}
           </>
+        )}
+
+        {errorStatus.length > 0 && (
+          <View style={styles.errorRow}>
+            <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.open} />
+            <Text style={styles.errorText}>{errorStatus}</Text>
+          </View>
         )}
 
         <View style={styles.detailActions}>
@@ -273,8 +376,8 @@ export default function DetailTiket() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void perbaruiStatus()}
-              disabled={menyimpan}
-              style={[styles.submitButton, menyimpan && styles.submitButtonDisabled]}
+              disabled={menyimpan || mengunggahFoto}
+              style={[styles.submitButton, (menyimpan || mengunggahFoto) && styles.submitButtonDisabled]}
             >
               <View style={styles.buttonContent}>
                 <MaterialCommunityIcons name="progress-check" size={20} color={colors.onPrimary} />
@@ -286,8 +389,8 @@ export default function DetailTiket() {
             <Pressable
               accessibilityRole="button"
               onPress={() => void hapusTiket()}
-              disabled={menyimpan}
-              style={styles.deleteButton}
+              disabled={menyimpan || mengunggahFoto}
+              style={[styles.deleteButton, (menyimpan || mengunggahFoto) && styles.submitButtonDisabled]}
             >
               <MaterialCommunityIcons name="delete-outline" size={20} color={colors.open} />
               <Text style={styles.deleteText}>Hapus tiket</Text>

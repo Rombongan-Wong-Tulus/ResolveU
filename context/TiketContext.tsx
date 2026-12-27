@@ -9,7 +9,7 @@ interface TiketContextValue {
   error: string;
   muatUlang: () => void;
   tambahTiket: (input: Pick<Tiket, "nama" | "ruangan" | "deskripsi" | "kategori">) => Promise<Tiket>;
-  ubahStatus: (id: string, expectedStatus: Status, status: Status, adminResponse: string) => Promise<void>;
+  ubahStatus: (id: string, expectedStatus: Status, status: Status, adminResponse: string) => Promise<Tiket>;
   hapus: (id: string) => Promise<void>;
   pesan: string;
   setPesan: (pesan: string) => void;
@@ -56,6 +56,7 @@ export function TiketProvider({ children }: { children: ReactNode }) {
     try {
       const diperbarui = await ubahStatusTiket(id, expectedStatus, status, adminResponse);
       setTiket((saatIni) => saatIni.map((item) => (item.id === id ? diperbarui : item)));
+      return diperbarui;
     } catch (err) {
       setTiket(sebelumnya);
       throw err;
