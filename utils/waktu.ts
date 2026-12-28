@@ -10,7 +10,7 @@ export function waktuRelatif(iso?: string | null): string {
   const jam = Math.floor(menit / 60);
   if (jam < 24) return `${jam} jam`;
   const hari = Math.floor(jam / 24);
-  if (hari < 7) return `${hari} hr`;
+  if (hari < 7) return `${hari} hari`;
   return new Date(iso).toLocaleDateString("id-ID", {
     day: "numeric",
     month: "short",

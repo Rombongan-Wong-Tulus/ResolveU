@@ -37,14 +37,14 @@ export default function PushNotification() {
   return (
     <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
       <ScrollView contentContainerStyle={styles.screenContent} keyboardShouldPersistTaps="handled">
-        <Text style={styles.pushIntro}>Daftarkan perangkat untuk menerima notifikasi ResolveU.</Text>
+        <Text style={styles.pushIntro}>Perangkat didaftarkan otomatis saat login. Tekan tombol di bawah untuk menampilkan token.</Text>
         <Text style={styles.pushLabel}>Expo Push Token</Text>
         <View style={[styles.input, styles.fieldSpacing]}>
           <Text
             selectable={token.length > 0}
             style={token ? styles.pushTokenText : styles.pushTokenPlaceholder}
           >
-            {token || "ExponentPushToken[contoh]"}
+            {token || "Token belum ditampilkan"}
           </Text>
         </View>
         <Pressable

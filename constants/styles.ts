@@ -157,6 +157,23 @@ export function buatStyles(colors: Palet) {
       alignItems: "center",
       justifyContent: "center",
     },
+    bellIconWrap: {
+      width: 26,
+      height: 26,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    bellUnreadDot: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      width: 10,
+      height: 10,
+      borderWidth: 2,
+      borderColor: colors.canvas,
+      borderRadius: radius.pill,
+      backgroundColor: colors.primary,
+    },
     modalRoot: {
       flex: 1,
     },
@@ -581,7 +598,7 @@ export function buatStyles(colors: Palet) {
     photoGrid: {
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: 12,
+      gap: 8,
     },
     photoThumbButton: {
       width: 160,
@@ -628,6 +645,16 @@ export function buatStyles(colors: Palet) {
       color: colors.ink,
       fontSize: 14,
       fontWeight: "600",
+    },
+    detailFinished: {
+      marginTop: 24,
+      color: colors.inkSubtle,
+      fontSize: 14,
+    },
+    detailSuccess: {
+      marginTop: 12,
+      color: colors.selesai,
+      fontSize: 14,
     },
     detailSubTitle: {
       marginTop: 16,
@@ -794,6 +821,7 @@ export function buatStyles(colors: Palet) {
       flexGrow: 0,
     },
     viewerDots: {
+      flexGrow: 1,
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "center",

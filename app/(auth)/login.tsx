@@ -14,6 +14,10 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState("");
 
   const submit = async () => {
+    if (isRegistering && !nama.trim()) {
+      setErrorMsg("Nama tidak boleh kosong.");
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
     try {

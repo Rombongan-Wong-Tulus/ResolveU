@@ -48,7 +48,7 @@ export default function Referensi() {
               <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[item.status] }]} />
             </View>
             <View style={styles.rowContent}>
-              <Text style={styles.rowTitle} numberOfLines={1}>{item.nama}</Text>
+              <Text style={styles.rowTitle} numberOfLines={1}>{item.deskripsi}</Text>
               <Text style={styles.rowSubtitle} numberOfLines={1}>{item.ruangan} · {item.kategori}</Text>
             </View>
             <Text style={styles.rowMeta}>{item.status}</Text>

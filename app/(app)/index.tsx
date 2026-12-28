@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { FlatList, Image, Modal, Pressable, RefreshControl, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FlatList, Image, Modal, Platform, Pressable, RefreshControl, Text, View } from "react-native";
+import * as Notifications from "expo-notifications";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { IKON_KATEGORI, isStatus, STATUS, Status, Tiket } from "../../constants/data";
 import { useTiket } from "../../context/TiketContext";
 import { useTema } from "../../context/ThemeContext";
@@ -11,6 +12,8 @@ import { Loading } from "../../components/Loading";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { useAuth } from "../../context/AuthContext";
 import { waktuRelatif } from "../../utils/waktu";
+import { hitungNotifikasiBelumDibaca } from "../../services/notificationService";
+import type { Role } from "../../types/roles";
 
 const OPSI_FILTER = ["Semua", ...STATUS] as const;
 type FilterStatus = (typeof OPSI_FILTER)[number];
@@ -21,10 +24,14 @@ function labelRole(role: "user" | "admin" | "super_admin" | null) {
   return "User";
 }
 
-function KartuTiket({ item }: { item: Tiket }) {
+function KartuTiket({ item, role }: { item: Tiket; role: Role | null }) {
   const router = useRouter();
   const { styles, colors } = useTema();
   const waktu = waktuRelatif(item.createdAt);
+  const keterangan =
+    role === "admin" || role === "super_admin"
+      ? [item.nama, item.ruangan, waktu].filter(Boolean).join(" · ")
+      : [item.ruangan, waktu].filter(Boolean).join(" · ");
 
   return (
     <Pressable accessibilityRole="button" onPress={() => router.push(`/tiket/${item.id}`)} style={styles.ticketRow}>
@@ -35,10 +42,8 @@ function KartuTiket({ item }: { item: Tiket }) {
         <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[item.status] }]} />
       </View>
       <View style={styles.rowContent}>
-        <Text style={styles.rowTitle} numberOfLines={1}>{item.nama}</Text>
-        <Text style={styles.rowSubtitle} numberOfLines={1}>
-          {waktu ? `${item.ruangan} · ${waktu}` : item.ruangan}
-        </Text>
+        <Text style={styles.rowTitle} numberOfLines={1}>{item.deskripsi}</Text>
+        <Text style={styles.rowSubtitle} numberOfLines={1}>{keterangan}</Text>
       </View>
       <Text style={styles.rowMeta}>{item.status}</Text>
     </Pressable>
@@ -49,6 +54,7 @@ export default function Index() {
   const router = useRouter();
   const { styles, colors, darkMode, toggleTema } = useTema();
   const [menuTerbuka, setMenuTerbuka] = useState(false);
+  const [belumDibaca, setBelumDibaca] = useState(0);
 
   // Hook membaca filter status dari query param, misal /?status=Open.
   const { status } = useLocalSearchParams<{ status?: string }>();
@@ -62,6 +68,35 @@ export default function Index() {
     const timer = setTimeout(() => setPesan(""), 2500);
     return () => clearTimeout(timer);
   }, [pesan]);
+
+  // Perbarui jumlah notifikasi belum dibaca saat beranda difokuskan dan saat notifikasi diterima.
+  useFocusEffect(
+    useCallback(() => {
+      let aktif = true;
+      const perbarui = () => {
+        hitungNotifikasiBelumDibaca()
+          .then((jumlah) => {
+            if (aktif) setBelumDibaca(jumlah);
+          })
+          .catch(() => {
+            if (aktif) setBelumDibaca(0);
+          });
+      };
+      perbarui();
+      if (Platform.OS === "web") {
+        return () => {
+          aktif = false;
+        };
+      }
+      const langganan = Notifications.addNotificationReceivedListener(() => {
+        perbarui();
+      });
+      return () => {
+        aktif = false;
+        langganan.remove();
+      };
+    }, []),
+  );
 
   // Nilai filter divalidasi dengan isStatus; tidak valid dianggap "Semua".
   const filterAktif: FilterStatus =
@@ -132,7 +167,10 @@ export default function Index() {
             onPress={() => router.push("/notifikasi")}
             style={styles.iconButton}
           >
-            <MaterialCommunityIcons name="bell-outline" size={26} color={colors.ink} />
+            <View style={styles.bellIconWrap}>
+              <MaterialCommunityIcons name="bell-outline" size={26} color={colors.ink} />
+              {belumDibaca > 0 && <View style={styles.bellUnreadDot} />}
+            </View>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -190,9 +228,13 @@ export default function Index() {
             </View>
           }
           ListEmptyComponent={
-            <Text style={styles.emptyText}>Tidak ada tiket dengan status ini.</Text>
+            <Text style={styles.emptyText}>
+              {filterAktif === "Semua"
+                ? "Belum ada tiket."
+                : `Belum ada tiket berstatus ${filterAktif}.`}
+            </Text>
           }
-          renderItem={({ item }) => <KartuTiket item={item} />}
+          renderItem={({ item }) => <KartuTiket item={item} role={role} />}
         />
       )}
 
