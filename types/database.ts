@@ -22,7 +22,8 @@ export type TiketInsert = Pick<
   Partial<Pick<TiketRow, "id" | "user_id" | "status" | "admin_response" | "handled_by" | "handled_at" | "created_at">>;
 
 export type TiketUpdate = Partial<TiketInsert>;
-export type AttachmentRow = { id: string; tiket_id: string; uploaded_by: string; file_path: string; file_name: string; mime_type: string; created_at: string };
+export type JenisLampiran = "laporan" | "respons";
+export type AttachmentRow = { id: string; tiket_id: string; uploaded_by: string; file_path: string; file_name: string; mime_type: string; jenis: JenisLampiran; created_at: string };
 export type NotificationRow = { id: string; recipient_id: string; tiket_id: string | null; type: string; title: string; body: string; is_read: boolean; created_at: string };
 export type PushTokenRow = { id: string; user_id: string; token: string; platform: "android" | "ios"; is_active: boolean; created_at: string; updated_at: string };
 

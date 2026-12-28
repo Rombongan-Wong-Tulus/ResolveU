@@ -1,8 +1,10 @@
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
-import { File } from "expo-file-system";
+import * as MediaLibrary from "expo-media-library";
+import { File, Paths } from "expo-file-system";
 import { Platform } from "react-native";
 import { supabase } from "./supabase";
+import type { JenisLampiran } from "../types/database";
 
 export type FotoPilihan = { uri: string; fileName: string; mimeType: string };
 
@@ -40,7 +42,7 @@ async function bacaArrayBuffer(foto: FotoPilihan): Promise<ArrayBuffer> {
   return new File(foto.uri).arrayBuffer();
 }
 
-export async function unggahFoto(tiketId: string, userId: string, foto: FotoPilihan) {
+export async function unggahFoto(tiketId: string, userId: string, foto: FotoPilihan, jenis: JenisLampiran) {
   if (!foto.uri) throw new Error("Lokasi foto tidak tersedia.");
   const contentType = foto.mimeType || "image/jpeg";
   let bytes: ArrayBuffer;
@@ -79,6 +81,7 @@ export async function unggahFoto(tiketId: string, userId: string, foto: FotoPili
         file_path: path,
         file_name: foto.fileName,
         mime_type: contentType,
+        jenis,
       })
       .select("*")
       .single();
@@ -104,4 +107,20 @@ export async function ambilLampiran(tiketId: string) {
     if (signed.error || !signed.data?.signedUrl) return { ...item, url: "", error: signed.error?.message ?? "Foto tidak tersedia." };
     return { ...item, url: signed.data.signedUrl, error: "" };
   }));
+}
+
+export type HasilUnduhFoto = "berhasil" | "izin-ditolak";
+
+export async function unduhFotoKeGaleri(url: string, fileName: string): Promise<HasilUnduhFoto> {
+  if (!url) throw new Error("Foto tidak tersedia.");
+  const izin = await MediaLibrary.requestPermissionsAsync(true, ["photo"]);
+  if (!izin.granted) return "izin-ditolak";
+  const namaAman = (fileName || `foto-${Date.now()}.jpg`).replace(/[^a-zA-Z0-9._-]/g, "_");
+  const file = await File.downloadFileAsync(
+    url,
+    new File(Paths.cache, `${Date.now()}-${namaAman}`),
+    { idempotent: true },
+  );
+  await MediaLibrary.Asset.create(file.uri);
+  return "berhasil";
 }

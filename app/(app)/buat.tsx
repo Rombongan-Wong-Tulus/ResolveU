@@ -268,7 +268,7 @@ export default function Buat() {
       setErrorTiket("");
       try {
         if (!user?.id) throw new Error("Sesi pengguna tidak tersedia. Silakan login kembali.");
-        await unggahFoto(tiketTersimpan.id, user.id, foto);
+        await unggahFoto(tiketTersimpan.id, user.id, foto, "laporan");
         setFoto(null);
         setPesan("Tiket berhasil dikirim");
         kembali();
@@ -303,7 +303,7 @@ export default function Buat() {
       setTiketTersimpan(baru);
       if (foto) {
         try {
-          await unggahFoto(baru.id, user.id, foto);
+          await unggahFoto(baru.id, user.id, foto, "laporan");
         } catch (uploadErr) {
           const pesanUpload = uploadErr instanceof Error ? uploadErr.message : "Foto gagal diunggah.";
           setErrorTiket(`Tiket sudah terkirim, tetapi foto gagal diunggah: ${pesanUpload}. Pilih foto lalu unggah ulang atau selesai tanpa foto.`);

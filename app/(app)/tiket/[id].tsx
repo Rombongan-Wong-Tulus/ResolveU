@@ -1,7 +1,7 @@
-import { ActivityIndicator, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import * as Notifications from "expo-notifications";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ambilFoto, ambilLampiran, pilihFotoDokumen, pilihFotoGaleri, unggahFoto, type FotoPilihan } from "../../../services/attachmentService";
 import { ambilTiketById } from "../../../services/tiketSupabase";
 import { supabase } from "../../../services/supabase";
@@ -13,6 +13,66 @@ import { useAuth } from "../../../context/AuthContext";
 import { useTema } from "../../../context/ThemeContext";
 import { STATUS_COLORS } from "../../../constants/styles";
 import { Loading } from "../../../components/Loading";
+import { FotoViewer } from "../../../components/FotoViewer";
+import { waktuRelatif } from "../../../utils/waktu";
+import type { JenisLampiran } from "../../../types/database";
+
+type LampiranItem = {
+  id: string;
+  url: string;
+  file_name: string;
+  jenis: JenisLampiran;
+  error: string;
+};
+
+interface DaftarFotoProps {
+  fotos: LampiranItem[];
+  fotoGagal: Record<string, boolean>;
+  onGagal: (id: string) => void;
+  onBuka: (index: number) => void;
+}
+
+function DaftarFoto({ fotos, fotoGagal, onGagal, onBuka }: DaftarFotoProps) {
+  const { styles, colors } = useTema();
+  if (fotos.length === 0) return null;
+
+  return (
+    <FlatList
+      data={fotos}
+      scrollEnabled={false}
+      keyExtractor={(item) => item.id}
+      style={styles.photoGridList}
+      contentContainerStyle={styles.photoGrid}
+      renderItem={({ item, index }) => {
+        const rusak = !item.url || Boolean(fotoGagal[item.id]);
+        if (rusak) {
+          return (
+            <View style={styles.photoThumbError}>
+              <MaterialCommunityIcons name="alert-circle-outline" size={20} color={colors.open} />
+              <Text style={styles.photoThumbErrorText}>
+                {item.error || "Foto tidak tersedia."}
+              </Text>
+            </View>
+          );
+        }
+        return (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Buka foto ${index + 1}`}
+            onPress={() => onBuka(index)}
+            style={styles.photoThumbButton}
+          >
+            <Image
+              source={{ uri: item.url }}
+              style={styles.photoThumb}
+              onError={() => onGagal(item.id)}
+            />
+          </Pressable>
+        );
+      }}
+    />
+  );
+}
 
 export default function DetailTiket() {
   // Hook mengambil id dari URL, misal /tiket/1 -> "1".
@@ -23,7 +83,9 @@ export default function DetailTiket() {
   const { tiket, loading, ubahStatus, hapus, setPesan } = useTiket();
   const [responsAdmin, setResponsAdmin] = useState("");
   const [foto, setFoto] = useState<FotoPilihan | null>(null);
-  const [lampiran, setLampiran] = useState<Array<{ id: string; url: string; file_name: string; error?: string }>>([]);
+  const [lampiran, setLampiran] = useState<LampiranItem[]>([]);
+  const [fotoGagal, setFotoGagal] = useState<Record<string, boolean>>({});
+  const [viewer, setViewer] = useState<{ kelompok: JenisLampiran; index: number } | null>(null);
   const [menyimpan, setMenyimpan] = useState(false);
   const [notificationId, setNotificationId] = useState<string | null>(null);
   const [pesanNotif, setPesanNotif] = useState<string | null>(null);
@@ -44,7 +106,29 @@ export default function DetailTiket() {
       .catch(() => setTiketFallback(null))
       .finally(() => setMemuatFallback(false));
   }, [id, tiket]);
-  useEffect(() => { if (id) void ambilLampiran(id).then(setLampiran).catch(() => setLampiran([])); }, [id]);
+  useEffect(() => {
+    if (!id) return;
+    setFotoGagal({});
+    void ambilLampiran(id).then(setLampiran).catch(() => setLampiran([]));
+  }, [id]);
+
+  const fotoLaporan = useMemo(
+    () => lampiran.filter((item) => item.jenis === "laporan"),
+    [lampiran],
+  );
+  const fotoRespons = useMemo(
+    () => lampiran.filter((item) => item.jenis === "respons"),
+    [lampiran],
+  );
+  const waktuLaporan = tiketDitemukan ? waktuRelatif(tiketDitemukan.createdAt) : "";
+  const waktuRespons = tiketDitemukan ? waktuRelatif(tiketDitemukan.handledAt) : "";
+  const adaTeksRespons = Boolean(tiketDitemukan?.adminResponse?.trim());
+  const adaRespons = adaTeksRespons || fotoRespons.length > 0;
+  const judulViewer = viewer?.kelompok === "laporan" ? "Laporan awal" : "Respons admin";
+  const fotoViewer = viewer?.kelompok === "laporan" ? fotoLaporan : fotoRespons;
+  const tandaiFotoGagal = (fotoId: string) => {
+    setFotoGagal((current) => (current[fotoId] ? current : { ...current, [fotoId]: true }));
+  };
 
   const statusSelanjutnya = tiketDitemukan
     ? statusBerikutnya(tiketDitemukan.status)
@@ -127,8 +211,9 @@ export default function DetailTiket() {
       if (!authData.user) {
         throw new Error("Sesi pengguna tidak tersedia. Silakan login kembali.");
       }
-      await unggahFoto(tiketDitemukan.id, authData.user.id, foto);
+      await unggahFoto(tiketDitemukan.id, authData.user.id, foto, "respons");
       setFoto(null);
+      setFotoGagal({});
       try {
         setLampiran(await ambilLampiran(tiketDitemukan.id));
       } catch {
@@ -281,27 +366,44 @@ export default function DetailTiket() {
           <Text style={styles.rowMeta}>{tiketDitemukan.status}</Text>
         </View>
 
-        <Text style={styles.detailDescription}>{tiketDitemukan.deskripsi}</Text>
-
-        {lampiran.length > 0 && (
-          <View style={styles.attachments}>
-            {lampiran.map((item) => item.url ? (
-              <Image key={item.id} source={{ uri: item.url }} style={styles.photoImage} />
-            ) : (
-              <View key={item.id} style={styles.errorRow}>
-                <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.open} />
-                <Text style={styles.errorText}>{item.error ?? "Foto tidak tersedia."}</Text>
-              </View>
-            ))}
+        <View style={styles.detailSection}>
+          <View style={styles.sectionHeaderRow}>
+            <MaterialCommunityIcons name="account-outline" size={18} color={colors.ink} />
+            <Text style={styles.sectionHeaderTitle}>Laporan awal</Text>
+            {waktuLaporan.length > 0 && (
+              <Text style={styles.sectionHeaderTime}>{waktuLaporan}</Text>
+            )}
           </View>
-        )}
+          <Text style={styles.detailDescription}>{tiketDitemukan.deskripsi}</Text>
+          <DaftarFoto
+            fotos={fotoLaporan}
+            fotoGagal={fotoGagal}
+            onGagal={tandaiFotoGagal}
+            onBuka={(index) => setViewer({ kelompok: "laporan", index })}
+          />
+        </View>
 
-        {tiketDitemukan.adminResponse && (
-          <>
-            <Text style={styles.detailSubTitle}>Respons Admin</Text>
+        <View style={styles.detailSection}>
+          <View style={styles.sectionHeaderRow}>
+            <MaterialCommunityIcons name="wrench-outline" size={18} color={colors.ink} />
+            <Text style={styles.sectionHeaderTitle}>Respons admin</Text>
+            {waktuRespons.length > 0 && (
+              <Text style={styles.sectionHeaderTime}>{waktuRespons}</Text>
+            )}
+          </View>
+          {!adaRespons && (
+            <Text style={styles.responseEmpty}>Belum ada respons dari admin.</Text>
+          )}
+          {adaTeksRespons && (
             <Text style={styles.detailBody}>{tiketDitemukan.adminResponse}</Text>
-          </>
-        )}
+          )}
+          <DaftarFoto
+            fotos={fotoRespons}
+            fotoGagal={fotoGagal}
+            onGagal={tandaiFotoGagal}
+            onBuka={(index) => setViewer({ kelompok: "respons", index })}
+          />
+        </View>
 
         <View style={styles.reminderRow}>
           <Pressable accessibilityRole="button" onPress={() => void ingatkanSaya()} style={styles.reminderButton}>
@@ -333,6 +435,7 @@ export default function DetailTiket() {
               style={[styles.input, styles.descriptionInput, styles.fieldSpacing]}
             />
             <View style={styles.photoField}>
+              <Text style={styles.photoSectionLabel}>Foto respons</Text>
               <View style={styles.photoActions}>
                 <Pressable accessibilityRole="button" disabled={mengunggahFoto} onPress={() => void pilihFoto("camera")} style={[styles.photoAction, mengunggahFoto && styles.submitButtonDisabled]}><MaterialCommunityIcons name="camera-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Foto</Text></Pressable>
                 <Pressable accessibilityRole="button" disabled={mengunggahFoto} onPress={() => void pilihFoto("gallery")} style={[styles.photoAction, mengunggahFoto && styles.submitButtonDisabled]}><MaterialCommunityIcons name="image-multiple-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Galeri</Text></Pressable>
@@ -410,6 +513,13 @@ export default function DetailTiket() {
         </View>
         {pesanNotif && <Text style={styles.detailNotice}>{pesanNotif}</Text>}
       </ScrollView>
+      <FotoViewer
+        visible={viewer !== null}
+        judul={judulViewer}
+        fotos={fotoViewer}
+        initialIndex={viewer?.index ?? 0}
+        onClose={() => setViewer(null)}
+      />
     </SafeAreaView>
   );
 }

@@ -538,16 +538,83 @@ export function buatStyles(colors: Palet) {
       flex: 1,
     },
     detailDescription: {
-      marginTop: 16,
+      marginTop: 8,
       color: colors.ink,
       fontSize: 14,
       lineHeight: 22,
     },
     detailBody: {
-      marginTop: 4,
+      marginTop: 8,
       color: colors.ink,
       fontSize: 14,
       lineHeight: 22,
+    },
+    detailSection: {
+      marginTop: 16,
+      paddingTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: colors.hairline,
+    },
+    sectionHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    sectionHeaderTitle: {
+      flex: 1,
+      color: colors.ink,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    sectionHeaderTime: {
+      color: colors.inkSubtle,
+      fontSize: 12,
+    },
+    responseEmpty: {
+      marginTop: 8,
+      color: colors.inkSubtle,
+      fontSize: 14,
+    },
+    photoGridList: {
+      marginTop: 12,
+    },
+    photoGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 12,
+    },
+    photoThumbButton: {
+      width: 160,
+      height: 120,
+      borderRadius: radius.md,
+      overflow: "hidden",
+    },
+    photoThumb: {
+      width: 160,
+      height: 120,
+      borderRadius: radius.md,
+    },
+    photoThumbError: {
+      width: 160,
+      height: 120,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      padding: 8,
+      backgroundColor: colors.soft,
+      borderRadius: radius.md,
+    },
+    photoThumbErrorText: {
+      color: colors.open,
+      fontSize: 12,
+      textAlign: "center",
+    },
+    photoSectionLabel: {
+      marginTop: 4,
+      marginBottom: 8,
+      color: colors.ink,
+      fontSize: 14,
+      fontWeight: "600",
     },
     detailNotice: {
       marginTop: 12,
@@ -674,6 +741,119 @@ export function buatStyles(colors: Palet) {
       textAlign: "center",
     },
 
+    // Viewer foto full screen (selalu gelap di kedua tema).
+    viewerRoot: {
+      flex: 1,
+      backgroundColor: colorsDark.canvas,
+    },
+    viewerHeader: {
+      minHeight: 56,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 8,
+      paddingVertical: 8,
+    },
+    viewerCloseButton: {
+      width: 44,
+      height: 44,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    viewerHeaderSpacer: {
+      width: 44,
+      height: 44,
+    },
+    viewerTitle: {
+      flex: 1,
+      color: colorsDark.ink,
+      fontSize: 16,
+      fontWeight: "600",
+      textAlign: "center",
+    },
+    viewerBody: {
+      flex: 1,
+    },
+    viewerPage: {
+      flexGrow: 1,
+      flexShrink: 0,
+      alignSelf: "stretch",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    viewerImage: {
+      width: "100%",
+      height: "100%",
+    },
+    viewerPageError: {
+      padding: 24,
+      color: colorsDark.inkSubtle,
+      fontSize: 14,
+      textAlign: "center",
+    },
+    viewerDotsList: {
+      flexGrow: 0,
+    },
+    viewerDots: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      paddingVertical: 10,
+    },
+    viewerDot: {
+      width: 6,
+      height: 6,
+      borderRadius: radius.pill,
+      backgroundColor: colorsDark.inkSubtle,
+    },
+    viewerDotActive: {
+      backgroundColor: colorsDark.ink,
+    },
+    viewerFooter: {
+      gap: 8,
+      paddingHorizontal: 16,
+      paddingBottom: 12,
+    },
+    viewerStatusBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      backgroundColor: colorsDark.soft,
+      borderWidth: 1,
+      borderColor: colorsDark.hairline,
+      borderRadius: radius.md,
+    },
+    viewerStatusText: {
+      flex: 1,
+      fontSize: 14,
+    },
+    viewerStatusSuccessText: {
+      color: colorsDark.selesai,
+    },
+    viewerStatusErrorText: {
+      color: colorsDark.open,
+    },
+    viewerDownloadButton: {
+      height: 48,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 8,
+      paddingHorizontal: 16,
+      backgroundColor: colorsDark.primary,
+      borderRadius: radius.md,
+    },
+    viewerDownloadText: {
+      color: colorsDark.onPrimary,
+      fontSize: 14,
+      fontWeight: "600",
+    },
+    viewerDownloadDisabled: {
+      opacity: 0.45,
+    },
+
     // Auth.
     authScrollContent: {
       flexGrow: 1,
@@ -745,6 +925,15 @@ export function buatHeaderOptions(colors: Palet) {
     headerShadowVisible: false,
     contentStyle: { backgroundColor: colors.canvas },
   };
+}
+
+// Ukuran halaman viewer mengikuti lebar layar tanpa inline style.
+export function buatLebarHalamanViewer(lebar: number) {
+  return StyleSheet.create({
+    halaman: {
+      width: lebar,
+    },
+  }).halaman;
 }
 
 // Warna titik status per status (sama di tema gelap dan terang).

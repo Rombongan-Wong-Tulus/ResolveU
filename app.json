@@ -16,6 +16,11 @@
       "expo-status-bar",
       "expo-secure-store",
       ["expo-notifications", { "sounds": ["./custom_sound.wav"] }],
+      ["expo-media-library", {
+        "photosPermission": "ResolveU perlu mengakses galeri untuk menyimpan foto tiket.",
+        "savePhotosPermission": "ResolveU perlu izin menyimpan foto tiket ke galeri.",
+        "granularPermissions": ["photo"]
+      }],
       "expo-font"
     ],
     "experiments": {
