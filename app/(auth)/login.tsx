@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { supabase } from "../../services/supabase";
 import { useTema } from "../../context/ThemeContext";
 
@@ -13,6 +14,10 @@ export default function Login() {
   const [errorMsg, setErrorMsg] = useState("");
 
   const submit = async () => {
+    if (isRegistering && !nama.trim()) {
+      setErrorMsg("Nama tidak boleh kosong.");
+      return;
+    }
     setLoading(true);
     setErrorMsg("");
     try {
@@ -35,13 +40,19 @@ export default function Login() {
   };
 
   return (
-    <View style={styles.centeredContainer}>
+    <ScrollView
+      style={styles.safeArea}
+      contentContainerStyle={styles.authScrollContent}
+      keyboardShouldPersistTaps="handled"
+    >
       <View style={styles.authContent}>
         <View style={styles.authBrand}>
-          <View style={styles.logoLockup}>
-            <Image source={require("../../image/ResolveU-Logo.png")} style={styles.authMark} resizeMode="contain" />
-            <Image source={darkMode ? require("../../image/ResolveU-Text-Dark.png") : require("../../image/ResolveU-Text-Light.png")} style={styles.authWordmark} resizeMode="contain" />
-          </View>
+          <Image source={require("../../image/ResolveU-Logo.png")} style={styles.authMark} resizeMode="contain" />
+          <Image
+            source={darkMode ? require("../../image/ResolveU-Text-Dark.png") : require("../../image/ResolveU-Text-Light.png")}
+            style={styles.authWordmark}
+            resizeMode="contain"
+          />
           <Text style={styles.authSubtitle}>
             {isRegistering
               ? "Buat akun untuk mengirim laporan IT kampus"
@@ -76,7 +87,12 @@ export default function Login() {
             onChangeText={setPassword}
             secureTextEntry
           />
-          {errorMsg.length > 0 && <Text style={styles.errorText}>{errorMsg}</Text>}
+          {errorMsg.length > 0 && (
+            <View style={styles.errorRow}>
+              <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.open} />
+              <Text style={styles.errorText}>{errorMsg}</Text>
+            </View>
+          )}
           <Pressable
             accessibilityRole="button"
             disabled={loading}
@@ -100,6 +116,6 @@ export default function Login() {
           </Text>
         </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }

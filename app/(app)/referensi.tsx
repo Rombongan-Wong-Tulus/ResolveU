@@ -3,8 +3,9 @@ import { FlatList, Pressable, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { muatTiket } from "../../services/tiketService";
-import type { Tiket } from "../../constants/data";
+import { IKON_KATEGORI, type Tiket } from "../../constants/data";
 import { useTema } from "../../context/ThemeContext";
+import { STATUS_COLORS } from "../../constants/styles";
 
 export default function Referensi() {
   const { styles, colors } = useTema();
@@ -24,26 +25,33 @@ export default function Referensi() {
   useEffect(() => { muat(); }, []);
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
       <FlatList
-        contentContainerStyle={styles.container}
+        contentContainerStyle={styles.listContent}
         data={items}
         refreshing={loading}
         onRefresh={muat}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={<Text style={styles.pageTitle}>Contoh Tiket (API)</Text>}
         ListEmptyComponent={
           <View style={styles.centeredContainer}>
-            <MaterialCommunityIcons name={error ? "alert-circle-outline" : "database-outline"} size={24} color={error ? colors.open : colors.inkSubtle} />
+            <MaterialCommunityIcons name={error ? "alert-circle-outline" : "database-outline"} size={28} color={error ? colors.open : colors.inkSubtle} />
             <Text style={error ? styles.errorText : styles.emptyText}>{loading ? "Memuat data API..." : error || "Tidak ada tiket."}</Text>
             {!loading && error ? <Pressable onPress={muat} style={styles.secondaryButton}><Text style={styles.secondaryText}>Coba lagi</Text></Pressable> : null}
           </View>
         }
         renderItem={({ item }) => (
-          <View style={styles.ticketCard}>
-            <Text style={styles.ticketName}>{item.nama}</Text>
-            <Text style={styles.ticketDetail}>{item.kategori} · {item.status}</Text>
-            <Text style={styles.ticketDescription} numberOfLines={2}>{item.deskripsi}</Text>
+          <View style={styles.ticketRow}>
+            <View style={styles.avatarWrap}>
+              <View style={styles.avatar}>
+                <MaterialCommunityIcons name={IKON_KATEGORI[item.kategori]} size={22} color={colors.ink} />
+              </View>
+              <View style={[styles.statusDot, { backgroundColor: STATUS_COLORS[item.status] }]} />
+            </View>
+            <View style={styles.rowContent}>
+              <Text style={styles.rowTitle} numberOfLines={1}>{item.deskripsi}</Text>
+              <Text style={styles.rowSubtitle} numberOfLines={1}>{item.ruangan} · {item.kategori}</Text>
+            </View>
+            <Text style={styles.rowMeta}>{item.status}</Text>
           </View>
         )}
       />

@@ -97,6 +97,9 @@ React Context diizinkan untuk `AuthContext`, termasuk state sesi global. `useSeg
 
 Auth dan tiket cloud wajib mengikuti `services/supabase.ts`, `services/tiketSupabase.ts`, schema Supabase, serta kebijakan RLS yang ada. Jangan membuat backend atau sistem auth sendiri. Tetap patuhi seluruh aturan styling dan token dari `DESIGN.md`.
 
+### Pengecualian library unduh foto
+`expo-media-library` dan `expo-file-system` diizinkan khusus untuk fitur unduh foto tiket ke galeri (izin simpan, unduh signed URL ke cache, lalu simpan sebagai aset galeri). Jangan memakainya untuk auth, penyimpanan token, atau database.
+
 ### Struktur file Modul 4
 - `app/_layout.tsx`
 - `app/(auth)/_layout.tsx`
