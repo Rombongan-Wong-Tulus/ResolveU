@@ -1,6 +1,6 @@
 -- ResolveU migration 010: jenis lampiran laporan awal atau respons admin.
 -- Jalankan pada database lama setelah migration 009.
--- Tidak mengubah RLS.
+-- Mengubah policy insert: lampiran respons hanya untuk admin/super_admin.
 
 alter table public.ticket_attachments
   add column if not exists jenis text not null default 'laporan';
