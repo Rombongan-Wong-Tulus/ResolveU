@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import type { FotoPilihan } from "../../services/attachmentService";
-import { ambilFoto, pilihFotoGaleri, unggahFoto } from "../../services/attachmentService";
+import { ambilFoto, pilihFotoGaleri, pilihFotoDokumen, unggahFoto } from "../../services/attachmentService";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import type { ComponentRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { isKategori, KATEGORI } from "../../constants/data";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { isKategori, KATEGORI, type Tiket } from "../../constants/data";
 import { useTiket } from "../../context/TiketContext";
 import { useAuth } from "../../context/AuthContext";
 import { useTema } from "../../context/ThemeContext";
@@ -44,9 +44,12 @@ function formValid(form: FormTiket) {
 
 interface FormTiketViewProps {
   form: FormTiket;
+  namaPelapor: string;
   onChange: (field: keyof FormTiket, value: string) => void;
   onSubmit: () => void;
   onCancel: () => void;
+  onSelesaiTanpaFoto: () => void;
+  terkunci: boolean;
   isValid: boolean;
   isSubmitting: boolean;
   errorMsg: string;
@@ -59,9 +62,12 @@ interface FormTiketViewProps {
 
 function FormTiketView({
   form,
+  namaPelapor,
   onChange,
   onSubmit,
   onCancel,
+  onSelesaiTanpaFoto,
+  terkunci,
   isValid,
   isSubmitting,
   errorMsg,
@@ -73,15 +79,26 @@ function FormTiketView({
 }: FormTiketViewProps) {
   const { styles, colors } = useTema();
   const [kategoriTerbuka, setKategoriTerbuka] = useState(false);
+  const tombolNonaktif = isSubmitting || (terkunci && !foto);
 
   return (
-    <View style={styles.formCard}>
-      <Text style={styles.formTitle}>Buat tiket baru</Text>
+    <View>
+      <View style={styles.reporterRow}>
+        <View style={styles.reporterAvatar}>
+          <MaterialCommunityIcons name="account" size={22} color={colors.ink} />
+        </View>
+        <View style={styles.reporterText}>
+          <Text style={styles.reporterName} numberOfLines={1}>{namaPelapor}</Text>
+          <Text style={styles.reporterSubtitle}>Nama pelapor</Text>
+        </View>
+      </View>
+
       <TextInput
         ref={refRuangan}
         placeholder="Ruangan"
         placeholderTextColor={colors.inkSubtle}
-        style={styles.input}
+        editable={!terkunci}
+        style={[styles.input, styles.fieldSpacing, terkunci && styles.inputLocked]}
         value={form.ruangan}
         onChangeText={(v) => onChange("ruangan", v)}
         returnKeyType="next"
@@ -92,79 +109,86 @@ function FormTiketView({
         placeholder="Deskripsi masalah"
         placeholderTextColor={colors.inkSubtle}
         multiline
-        style={[styles.input, styles.descriptionInput]}
+        editable={!terkunci}
+        style={[styles.input, styles.descriptionInput, styles.fieldSpacing, terkunci && styles.inputLocked]}
         value={form.deskripsi}
         onChangeText={(v) => onChange("deskripsi", v)}
       />
-      <View style={styles.photoField}>
-        <View style={styles.photoActions}>
-          <Pressable accessibilityRole="button" onPress={() => void ambilFoto().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Kamera gagal dibuka."))} style={styles.secondaryButton}><View style={styles.buttonContent}><MaterialCommunityIcons name="camera-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Ambil Foto</Text></View></Pressable>
-          <Pressable accessibilityRole="button" onPress={() => void pilihFotoGaleri().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Galeri gagal dibuka."))} style={styles.secondaryButton}><View style={styles.buttonContent}><MaterialCommunityIcons name="image-multiple-outline" size={20} color={colors.ink} /><Text style={styles.secondaryText}>Galeri</Text></View></Pressable>
-        </View>
-        {foto ? <View style={styles.photoPreview}><Image source={{ uri: foto.uri }} style={styles.photoImage} /><Pressable accessibilityRole="button" accessibilityLabel="Hapus foto" onPress={() => onFoto(null)} style={styles.photoRemove}><MaterialCommunityIcons name="close" size={18} color={colors.ink} /></Pressable></View> : null}
-      </View>
+
       <View style={styles.categoryField}>
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ expanded: kategoriTerbuka }}
+          accessibilityState={{ expanded: kategoriTerbuka, disabled: terkunci }}
+          disabled={terkunci}
           onPress={() => setKategoriTerbuka((v) => !v)}
-          style={styles.categorySelector}
+          style={[styles.categorySelector, terkunci && styles.inputLocked]}
         >
-          <View style={styles.dropdownLabelRow}>
-            <MaterialCommunityIcons name="tag-outline" size={18} color={colors.inkSubtle} />
-            <Text
-              style={
-                form.kategori
-                  ? styles.categorySelectedText
-                  : styles.categoryPlaceholderText
-              }
-            >
-              {form.kategori || "Pilih kategori"}
-            </Text>
-            <MaterialCommunityIcons name={kategoriTerbuka ? "chevron-up" : "chevron-down"} size={20} color={colors.inkSubtle} />
-          </View>
+          <Text
+            style={
+              form.kategori
+                ? styles.categorySelectedText
+                : styles.categoryPlaceholderText
+            }
+          >
+            {form.kategori || "Pilih kategori"}
+          </Text>
+          <MaterialCommunityIcons name={kategoriTerbuka ? "chevron-up" : "chevron-down"} size={22} color={colors.inkSubtle} />
         </Pressable>
-        {kategoriTerbuka && (
+        {!terkunci && kategoriTerbuka && (
           <View style={styles.categoryOptions}>
-            <FlatList
-              data={KATEGORI}
-              keyExtractor={(item) => item}
-              scrollEnabled={false}
-              renderItem={({ item }) => (
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={() => {
-                    onChange("kategori", item);
-                    setKategoriTerbuka(false);
-                  }}
-                  style={[
-                    styles.categoryOption,
-                    form.kategori === item && styles.categoryOptionSelected,
-                  ]}
-                >
-                  <Text style={styles.categoryOptionText}>{item}</Text>
-                </Pressable>
-              )}
-            />
+            {KATEGORI.map((item) => (
+              <Pressable
+                key={item}
+                accessibilityRole="button"
+                onPress={() => {
+                  onChange("kategori", item);
+                  setKategoriTerbuka(false);
+                }}
+                style={[
+                  styles.categoryOption,
+                  form.kategori === item && styles.categoryOptionSelected,
+                ]}
+              >
+                <Text style={styles.categoryOptionText}>{item}</Text>
+                {form.kategori === item && <MaterialCommunityIcons name="check" size={18} color={colors.primary} />}
+              </Pressable>
+            ))}
           </View>
         )}
       </View>
-      {errorMsg.length > 0 && <Text style={styles.errorText}>{errorMsg}</Text>}
-      <View style={styles.buttonColumn}>
+
+      <View style={styles.photoField}>
+        <View style={styles.photoActions}>
+          <Pressable accessibilityRole="button" disabled={isSubmitting} onPress={() => void ambilFoto().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Kamera gagal dibuka."))} style={[styles.photoAction, isSubmitting && styles.submitButtonDisabled]}><MaterialCommunityIcons name="camera-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Foto</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={isSubmitting} onPress={() => void pilihFotoGaleri().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Galeri gagal dibuka."))} style={[styles.photoAction, isSubmitting && styles.submitButtonDisabled]}><MaterialCommunityIcons name="image-multiple-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Galeri</Text></Pressable>
+          <Pressable accessibilityRole="button" disabled={isSubmitting} onPress={() => void pilihFotoDokumen().then((hasil) => { if (hasil) onFoto(hasil); }).catch((err) => onFotoError(err instanceof Error ? err.message : "Dokumen gagal dibuka."))} style={[styles.photoAction, isSubmitting && styles.submitButtonDisabled]}><MaterialCommunityIcons name="file-image-outline" size={22} color={colors.ink} /><Text style={styles.photoActionText}>Berkas</Text></Pressable>
+        </View>
+        {foto ? <View style={styles.photoPreview}><Image source={{ uri: foto.uri }} style={styles.photoImage} /><Pressable accessibilityRole="button" disabled={isSubmitting} accessibilityLabel="Hapus foto" onPress={() => onFoto(null)} style={styles.photoRemove}><MaterialCommunityIcons name="close" size={18} color={colors.ink} /></Pressable></View> : null}
+      </View>
+
+      {errorMsg.length > 0 && (
+        <View style={styles.errorRow}>
+          <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.open} />
+          <Text style={styles.errorText}>{errorMsg}</Text>
+        </View>
+      )}
+
+      <View style={styles.formActions}>
         <Pressable
           accessibilityRole="button"
           onPress={onSubmit}
-          disabled={isSubmitting}
-          style={[styles.submitButton, (!isValid || isSubmitting) && styles.submitButtonDisabled]}
+          disabled={tombolNonaktif}
+          style={[styles.submitButton, (!terkunci && !isValid) || tombolNonaktif ? styles.submitButtonDisabled : null]}
         >
-          {isSubmitting ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.submitText}>Kirim Tiket</Text>}
+          {isSubmitting ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={styles.submitText}>{terkunci ? "Unggah ulang foto" : "Kirim tiket"}</Text>}
         </Pressable>
         <Pressable
           accessibilityRole="button"
-          onPress={onCancel}
-          style={styles.secondaryButton}
+          disabled={isSubmitting}
+          onPress={terkunci ? onSelesaiTanpaFoto : onCancel}
+          style={styles.linkButton}
         >
-          <Text style={styles.secondaryText}>Batal</Text>
+          <Text style={styles.linkText}>{terkunci ? "Selesai tanpa foto" : "Batal"}</Text>
         </Pressable>
       </View>
     </View>
@@ -173,35 +197,96 @@ function FormTiketView({
 
 export default function Buat() {
   const router = useRouter();
+  const { kamera } = useLocalSearchParams<{ kamera?: string }>();
   const { tambahTiket, setPesan } = useTiket();
   const { user } = useAuth();
-  const { styles, colors } = useTema();
+  const { styles } = useTema();
   const namaPengguna = user?.user_metadata?.nama || user?.email || "Pengguna";
   const [form, setForm] = useState<FormTiket>(() => ({ ...FORM_AWAL, nama: namaPengguna }));
   const [submitted, setSubmitted] = useState(false);
   const [foto, setFoto] = useState<FotoPilihan | null>(null);
+  const [tiketTersimpan, setTiketTersimpan] = useState<Tiket | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [fotoError, setFotoError] = useState("");
+  const [errorTiket, setErrorTiket] = useState("");
   const submittingRef = useRef(false);
+  const kameraDijalankanRef = useRef(false);
 
   const refRuangan = useRef<ComponentRef<typeof TextInput>>(null);
   const refDeskripsi = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const kembali = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  };
 
   useEffect(() => {
     if (submitted) setSubmitted(false);
   }, [form]);
 
-  const valid = formValid(form);
+  // Parameter dari beranda hanya membuka kamera sekali saat layar pertama kali aktif.
+  useEffect(() => {
+    if (kamera !== "1" || kameraDijalankanRef.current) return;
+    kameraDijalankanRef.current = true;
+    void ambilFoto()
+      .then((hasil) => {
+        if (hasil) {
+          setFotoError("");
+          setFoto(hasil);
+        }
+      })
+      .catch((err) => setFotoError(err instanceof Error ? err.message : "Kamera gagal dibuka."));
+  }, [kamera]);
 
-  const updateForm = (field: keyof FormTiket, value: string) =>
+  const valid = formValid(form);
+  const terkunci = Boolean(tiketTersimpan);
+
+  const updateForm = (field: keyof FormTiket, value: string) => {
+    if (tiketTersimpan) return;
+    setErrorTiket("");
     setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const selesaiTanpaFoto = () => {
+    if (!tiketTersimpan || submittingRef.current) return;
+    setPesan("Tiket berhasil dikirim");
+    kembali();
+  };
 
   // Router menutup modal setelah tiket valid ditambahkan.
   const kirimTiket = async () => {
     if (submittingRef.current) return;
+
+    // Jika tiket sudah tersimpan, tombol hanya mencoba ulang upload foto.
+    if (tiketTersimpan) {
+      if (!foto) {
+        setErrorTiket("Pilih foto terlebih dahulu atau pilih selesai tanpa foto.");
+        return;
+      }
+      submittingRef.current = true;
+      setIsSubmitting(true);
+      setErrorTiket("");
+      try {
+        if (!user?.id) throw new Error("Sesi pengguna tidak tersedia. Silakan login kembali.");
+        await unggahFoto(tiketTersimpan.id, user.id, foto, "laporan");
+        setFoto(null);
+        setPesan("Tiket berhasil dikirim");
+        kembali();
+      } catch (err) {
+        const pesan = err instanceof Error ? err.message : "Foto gagal diunggah.";
+        setErrorTiket(`Tiket sudah terkirim, tetapi foto gagal diunggah ulang: ${pesan}.`);
+      } finally {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+      return;
+    }
+
     submittingRef.current = true;
     setIsSubmitting(true);
     setSubmitted(true);
+    setErrorTiket("");
+    setFotoError("");
     if (!valid || !isKategori(form.kategori)) {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -215,13 +300,20 @@ export default function Buat() {
         deskripsi: form.deskripsi.trim(),
         kategori: form.kategori,
       });
-      if (foto) await unggahFoto(baru.id, user.id, foto);
+      setTiketTersimpan(baru);
+      if (foto) {
+        try {
+          await unggahFoto(baru.id, user.id, foto, "laporan");
+        } catch (uploadErr) {
+          const pesanUpload = uploadErr instanceof Error ? uploadErr.message : "Foto gagal diunggah.";
+          setErrorTiket(`Tiket sudah terkirim, tetapi foto gagal diunggah: ${pesanUpload}. Pilih foto lalu unggah ulang atau selesai tanpa foto.`);
+          return;
+        }
+      }
       setPesan("Tiket berhasil dikirim");
-      if (router.canGoBack()) router.back();
-      else router.replace("/");
+      kembali();
     } catch (err) {
-      setSubmitted(true);
-      setPesan(err instanceof Error ? err.message : "Tiket gagal dikirim.");
+      setErrorTiket(err instanceof Error ? err.message : "Tiket gagal dikirim.");
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -229,28 +321,34 @@ export default function Buat() {
   };
 
   const batal = () => {
-    if (router.canGoBack()) router.back();
-    else router.replace("/");
+    if (submittingRef.current) return;
+    kembali();
   };
 
   return (
     <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
-      <View style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.screenContent}
+        keyboardShouldPersistTaps="handled"
+      >
         <FormTiketView
           form={form}
+          namaPelapor={namaPengguna}
           onChange={updateForm}
           onSubmit={kirimTiket}
           onCancel={batal}
+          onSelesaiTanpaFoto={selesaiTanpaFoto}
+          terkunci={terkunci}
           isValid={valid}
           isSubmitting={isSubmitting}
-          errorMsg={fotoError || (submitted ? getErrorMsg(form) : "")}
+          errorMsg={errorTiket || fotoError || (submitted && !tiketTersimpan ? getErrorMsg(form) : "")}
           refRuangan={refRuangan}
           refDeskripsi={refDeskripsi}
           foto={foto}
           onFoto={(next) => { setFotoError(""); setFoto(next); }}
           onFotoError={setFotoError}
         />
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

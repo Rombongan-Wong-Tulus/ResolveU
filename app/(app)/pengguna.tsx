@@ -1,12 +1,11 @@
-import { useEffect, useState } from "react";
-import { FlatList, Image, Pressable, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { FlatList, Pressable, Text, View } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
 import { useAuth } from "../../context/AuthContext";
 import { useTema } from "../../context/ThemeContext";
 import { supabase } from "../../services/supabase";
-import type { Role } from "../../types/roles";
+import { isRole, type Role } from "../../types/roles";
 
 type Profil = { id: string; nama: string | null; role: Role };
 
@@ -17,13 +16,14 @@ function labelRole(role: Role) {
 }
 
 export default function Pengguna() {
-  const router = useRouter();
-  const { role } = useAuth();
-  const { styles, colors, darkMode } = useTema();
+  const { role, user } = useAuth();
+  const { styles, colors } = useTema();
   const [data, setData] = useState<Profil[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [roleTerbuka, setRoleTerbuka] = useState<string | null>(null);
+  const [sedangProses, setSedangProses] = useState<string | null>(null);
+  const prosesRef = useRef(false);
 
   const muat = async () => {
     setLoading(true);
@@ -36,43 +36,133 @@ export default function Pengguna() {
   useEffect(() => { if (role === "super_admin") void muat(); }, [role]);
 
   const ubahRole = async (profil: Profil, next: Role) => {
-    const result = await supabase.from("profiles").update({ role: next }).eq("id", profil.id);
-    if (result.error) setError(result.error.message);
-    else {
-      setData((items) => items.map((item) => item.id === profil.id ? { ...item, role: next } : item));
+    if (prosesRef.current) return;
+    if (profil.id === user?.id) {
+      setError("Tidak dapat mengubah role akun sendiri.");
+      return;
+    }
+    if (profil.role === next) {
       setRoleTerbuka(null);
+      return;
+    }
+    prosesRef.current = true;
+    setSedangProses(profil.id);
+    setError("");
+    try {
+      const result = await supabase
+        .from("profiles")
+        .update({ role: next })
+        .eq("id", profil.id)
+        .select("id, role")
+        .maybeSingle();
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
+      if (!result.data || !isRole(result.data.role)) {
+        setError("Role pengguna gagal diubah: tidak ada baris yang berubah.");
+        return;
+      }
+      const roleBaru = result.data.role;
+      setData((items) =>
+        items.map((item) => (item.id === profil.id ? { ...item, role: roleBaru } : item)),
+      );
+      setRoleTerbuka(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Role pengguna gagal diubah.");
+    } finally {
+      prosesRef.current = false;
+      setSedangProses(null);
     }
   };
 
-  if (role !== "super_admin") return <SafeAreaView style={styles.safeArea}><View style={styles.centeredContainer}><Text style={styles.emptyText}>Akses khusus super admin.</Text></View></SafeAreaView>;
-  return <SafeAreaView style={styles.safeArea}>
-    <FlatList
-      contentContainerStyle={styles.container}
-      data={data}
-      keyExtractor={(item) => item.id}
-      refreshing={loading}
-      onRefresh={muat}
-      ListHeaderComponent={<View><View style={styles.pageHeading}><MaterialCommunityIcons name="account-group-outline" size={24} color={colors.inkMuted} /><View><Text style={styles.pageTitle}>Kelola Pengguna</Text><Text style={styles.pageSubtitle}>Atur akses dan role akun</Text></View></View>{error ? <Text style={styles.errorText}>{error}</Text> : null}</View>}
-      ListEmptyComponent={<Text style={styles.emptyText}>{loading ? "Memuat pengguna..." : "Belum ada pengguna."}</Text>}
-      renderItem={({ item }) => <View style={styles.ticketCard}>
-        <Text style={styles.ticketName}>{item.nama ?? "Tanpa nama"}</Text>
-        <View style={styles.userRoleRow}>
-          <MaterialCommunityIcons name="shield-account-outline" size={18} color={colors.inkSubtle} />
-          <Text style={styles.ticketDetail}>{labelRole(item.role)}</Text>
+  if (role !== "super_admin") {
+    return (
+      <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
+        <View style={styles.centeredContainer}>
+          <Text style={styles.emptyText}>Akses khusus super admin.</Text>
         </View>
-        <Pressable accessibilityRole="button" accessibilityState={{ expanded: roleTerbuka === item.id }} onPress={() => setRoleTerbuka(roleTerbuka === item.id ? null : item.id)} style={styles.roleDropdown}>
-          <View style={styles.dropdownLabelRow}>
-            <Text style={styles.filterDropdownText}>{roleTerbuka === item.id ? "Tutup pilihan" : "Pilih role"}</Text>
-            <MaterialCommunityIcons name={roleTerbuka === item.id ? "chevron-up" : "chevron-down"} size={20} color={colors.inkSubtle} />
-          </View>
-        </Pressable>
-        {roleTerbuka === item.id && <View style={styles.categoryOptions}>
-          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "user")} style={[styles.categoryOption, item.role === "user" && styles.categoryOptionSelected]}><Text style={styles.categoryOptionText}>User</Text>{item.role === "user" ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}</Pressable>
-          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "admin")} style={[styles.categoryOption, item.role === "admin" && styles.categoryOptionSelected]}><Text style={styles.categoryOptionText}>Admin</Text>{item.role === "admin" ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}</Pressable>
-          <Pressable accessibilityRole="button" onPress={() => void ubahRole(item, "super_admin")} style={[styles.categoryOption, item.role === "super_admin" && styles.categoryOptionSelected]}><Text style={styles.categoryOptionText}>Super Admin</Text>{item.role === "super_admin" ? <MaterialCommunityIcons name="check" size={18} color={colors.primary} /> : null}</Pressable>
-        </View>}
-      </View>}
-    />
-    <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.secondaryButton}><Text style={styles.secondaryText}>Kembali</Text></Pressable>
-  </SafeAreaView>;
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView edges={["bottom"]} style={styles.safeArea}>
+      <FlatList
+        contentContainerStyle={styles.listContent}
+        data={data}
+        keyExtractor={(item) => item.id}
+        refreshing={loading}
+        onRefresh={muat}
+        ListHeaderComponent={
+          error ? (
+            <View style={styles.listError}>
+              <View style={styles.errorRow}>
+                <MaterialCommunityIcons name="alert-circle-outline" size={18} color={colors.open} />
+                <Text style={styles.errorText}>{error}</Text>
+              </View>
+            </View>
+          ) : undefined
+        }
+        ListEmptyComponent={<Text style={styles.emptyText}>{loading ? "Memuat pengguna..." : "Belum ada pengguna."}</Text>}
+        renderItem={({ item }) => {
+          const terbuka = roleTerbuka === item.id;
+          const akunSendiri = item.id === user?.id;
+          const sibuk = sedangProses !== null;
+          const opsi = [
+            { value: "user" as const, label: "User" },
+            { value: "admin" as const, label: "Admin" },
+            { value: "super_admin" as const, label: "Super Admin" },
+          ];
+          return (
+            <View>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ expanded: terbuka, disabled: akunSendiri }}
+                disabled={akunSendiri}
+                onPress={() => setRoleTerbuka(terbuka ? null : item.id)}
+                style={[styles.userRow, akunSendiri && styles.userRowDisabled]}
+              >
+                <View style={styles.avatar}>
+                  <MaterialCommunityIcons name="account" size={22} color={colors.ink} />
+                </View>
+                <View style={styles.rowContent}>
+                  <Text style={styles.rowTitle} numberOfLines={1}>{item.nama ?? "Tanpa nama"}</Text>
+                  <Text style={styles.rowSubtitle} numberOfLines={1}>
+                    {labelRole(item.role)}{akunSendiri ? " · Akun Anda" : ""}
+                  </Text>
+                </View>
+                {akunSendiri ? null : (
+                  <MaterialCommunityIcons name={terbuka ? "chevron-up" : "chevron-down"} size={22} color={colors.inkSubtle} />
+                )}
+              </Pressable>
+              {terbuka && !akunSendiri && (
+                <View style={styles.roleOptions}>
+                  {opsi.map((pilihan) => (
+                    <Pressable
+                      key={pilihan.value}
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: sibuk }}
+                      disabled={sibuk}
+                      onPress={() => void ubahRole(item, pilihan.value)}
+                      style={[
+                        styles.categoryOption,
+                        item.role === pilihan.value && styles.categoryOptionSelected,
+                        sibuk && styles.submitButtonDisabled,
+                      ]}
+                    >
+                      <Text style={styles.categoryOptionText}>{pilihan.label}</Text>
+                      {item.role === pilihan.value ? (
+                        <MaterialCommunityIcons name="check" size={18} color={colors.primary} />
+                      ) : null}
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </View>
+          );
+        }}
+      />
+    </SafeAreaView>
+  );
 }

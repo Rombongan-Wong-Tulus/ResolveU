@@ -7,7 +7,7 @@ export function Loading({ pesan = "Memuat tiket..." }: { pesan?: string }) {
   // Tampilkan indikator dan pesan di tengah layar.
   return (
     <View style={styles.centeredContainer}>
-      <ActivityIndicator size="large" color={colors.primary} />
+      <ActivityIndicator size="small" color={colors.primary} />
       <Text style={styles.loadingText}>{pesan}</Text>
     </View>
   );

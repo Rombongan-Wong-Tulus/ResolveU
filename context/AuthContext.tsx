@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "../services/supabase";
+import { nonaktifkanPushTokenPerangkat } from "../services/pushNotificationService";
 import { isRole, type Role } from "../types/roles";
 
 interface AuthContextValue {
@@ -9,6 +10,7 @@ interface AuthContextValue {
   role: Role | null;
   isLoading: boolean;
   error: string;
+  cobaUlangProfil: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -20,61 +22,134 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [role, setRole] = useState<Role | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const mountedRef = useRef(true);
+  const userIdRef = useRef<string | null>(null);
+  const roleRef = useRef<Role | null>(null);
+  const profilTargetRef = useRef<string | null>(null);
+  const profileReqRef = useRef(0);
 
-  useEffect(() => {
-    let mounted = true;
-    const loadProfile = async (nextSession: Session | null) => {
-      if (!mounted) return;
-      setSession(nextSession);
-      setUser(nextSession?.user ?? null);
-      setRole(null);
-      if (!nextSession) {
-        setIsLoading(false);
-        return;
-      }
+  const muatProfil = async (userId: string) => {
+    const requestId = ++profileReqRef.current;
+    profilTargetRef.current = userId;
+    setIsLoading(true);
+    setError("");
+    try {
       const result = await supabase
         .from("profiles")
         .select("role")
-        .eq("id", nextSession.user.id)
+        .eq("id", userId)
         .maybeSingle();
-      if (!mounted) return;
-      if (result.error) setError(`Gagal memuat role: ${result.error.message}`);
-      else if (result.data && isRole(result.data.role)) setRole(result.data.role);
-      else setError("Profil pengguna belum memiliki role yang valid.");
-      setIsLoading(false);
-    };
+      if (!mountedRef.current || requestId !== profileReqRef.current) return;
+      if (result.error) {
+        setError(`Gagal memuat role: ${result.error.message}`);
+      } else if (result.data && isRole(result.data.role)) {
+        roleRef.current = result.data.role;
+        setRole(result.data.role);
+      } else {
+        setError("Profil pengguna belum memiliki role yang valid.");
+      }
+    } catch (err) {
+      if (!mountedRef.current || requestId !== profileReqRef.current) return;
+      setError(
+        `Gagal memuat role: ${err instanceof Error ? err.message : "kesalahan tidak diketahui"}`,
+      );
+    } finally {
+      if (mountedRef.current && requestId === profileReqRef.current) {
+        setIsLoading(false);
+      }
+    }
+  };
 
+  const tanganiSesi = (nextSession: Session | null) => {
+    const nextUser = nextSession?.user ?? null;
+    const nextUserId = nextUser?.id ?? null;
+    setSession(nextSession);
+    setUser(nextUser);
+
+    if (!nextUserId) {
+      profileReqRef.current += 1;
+      userIdRef.current = null;
+      roleRef.current = null;
+      profilTargetRef.current = null;
+      setRole(null);
+      setError("");
+      setIsLoading(false);
+      return;
+    }
+
+    const penggunaSama = userIdRef.current === nextUserId;
+    if (!penggunaSama) {
+      userIdRef.current = nextUserId;
+      roleRef.current = null;
+      setRole(null);
+      void muatProfil(nextUserId);
+      return;
+    }
+
+    // Token refresh untuk pengguna yang sama: pertahankan role tanpa memuat ulang profil.
+    if (roleRef.current !== null || profilTargetRef.current === nextUserId) return;
+
+    void muatProfil(nextUserId);
+  };
+
+  useEffect(() => {
+    mountedRef.current = true;
     supabase.auth.getSession()
       .then(({ data, error: sessionError }) => {
         if (sessionError) throw sessionError;
-        return loadProfile(data.session);
+        tanganiSesi(data.session);
       })
       .catch((err: Error) => {
-        if (!mounted) return;
+        if (!mountedRef.current) return;
         setError(`Gagal memulihkan sesi: ${err.message}`);
         setIsLoading(false);
       });
 
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      void loadProfile(nextSession).catch((err: Error) => {
-        if (mounted) {
-          setError(`Gagal memuat akun: ${err.message}`);
-          setIsLoading(false);
-        }
-      });
+      tanganiSesi(nextSession);
     });
     return () => {
-      mounted = false;
+      mountedRef.current = false;
+      profileReqRef.current += 1;
       data.subscription.unsubscribe();
     };
   }, []);
 
-  const signOut = async () => {
-    const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) throw new Error(`Gagal keluar: ${signOutError.message}`);
+  const cobaUlangProfil = async () => {
+    if (userIdRef.current) {
+      await muatProfil(userIdRef.current);
+      return;
+    }
+    setIsLoading(true);
+    setError("");
+    try {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      tanganiSesi(data.session);
+    } catch (err) {
+      if (!mountedRef.current) return;
+      setError(
+        `Gagal memulihkan sesi: ${err instanceof Error ? err.message : "kesalahan tidak diketahui"}`,
+      );
+      setIsLoading(false);
+    }
   };
 
-  return <AuthContext.Provider value={{ user, session, role, isLoading, error, signOut }}>{children}</AuthContext.Provider>;
+  const signOut = async () => {
+    const userId = userIdRef.current ?? user?.id;
+    if (userId) await nonaktifkanPushTokenPerangkat(userId);
+    const { error: signOutError } = await supabase.auth.signOut();
+    if (signOutError) throw new Error(`Gagal keluar: ${signOutError.message}`);
+    tanganiSesi(null);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{ user, session, role, isLoading, error, cobaUlangProfil, signOut }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
