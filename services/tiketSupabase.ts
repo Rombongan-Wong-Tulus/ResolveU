@@ -52,11 +52,13 @@ export async function buatTiketBaru(input: BuatTiketInput): Promise<Tiket> {
 
 export async function ubahStatusTiket(
   id: string,
+  expectedStatus: Status,
   status: Status,
   adminResponse: string,
 ): Promise<Tiket> {
   const { data, error } = await supabase.rpc("update_ticket_handling", {
     ticket_id: id,
+    expected_status: expectedStatus,
     next_status: status,
     next_response: adminResponse,
   })

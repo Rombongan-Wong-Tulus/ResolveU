@@ -12,3 +12,12 @@ export async function tandaiNotifikasi(id: string) {
   const result = await supabase.from("notifications").update({ is_read: true }).eq("id", id);
   if (result.error) throw new Error(`Notifikasi gagal diperbarui: ${result.error.message}`);
 }
+
+export async function hitungNotifikasiBelumDibaca(): Promise<number> {
+  const result = await supabase
+    .from("notifications")
+    .select("id", { count: "exact", head: true })
+    .eq("is_read", false);
+  if (result.error) throw new Error(`Notifikasi gagal dihitung: ${result.error.message}`);
+  return result.count ?? 0;
+}

@@ -1,6 +1,16 @@
 export const KATEGORI = ["WiFi", "Komputer", "Printer", "Akun"] as const;
 export type Kategori = (typeof KATEGORI)[number];
 
+export const IKON_KATEGORI: Record<
+  Kategori,
+  "wifi" | "monitor" | "printer-outline" | "account-outline"
+> = {
+  WiFi: "wifi",
+  Komputer: "monitor",
+  Printer: "printer-outline",
+  Akun: "account-outline",
+};
+
 export const STATUS = ["Open", "Proses", "Selesai"] as const;
 export type Status = (typeof STATUS)[number];
 
@@ -14,6 +24,7 @@ export interface Tiket {
   adminResponse: string | null;
   handledAt: string | null;
   attachmentCount?: number;
+  createdAt?: string;
 }
 
 export function isKategori(value: string): value is Kategori {
