@@ -296,7 +296,7 @@ export const daftarTiket: Tiket[] = [
   },
   {
     id: "36",
-    nama: "Siska Saraswati",
+    nama: "Kaliber{Stalk1ng-Ny4_K3jAuh4n-R3k}",
     ruangan: "Ruang Rapat Lt. 2",
     kategori: "Komputer",
     deskripsi: "Speaker internal PC rapat tidak mengeluarkan suara saat pemutaran video zoom",
